@@ -22,9 +22,9 @@ function onPath(p, d) {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
 
-// x: extras. gen: number of a made-up map, mods: rule changes, plan: { waves, from, boss, hp, cash }, heroes, and what the battle is for (camp, daily, duo)
+// x: extras. gen: number of a made-up map, own: code of a map somebody drew, mods: rule changes, plan: { waves, from, boss, hp, cash }, heroes, and what the battle is for (camp, daily, duo)
 function newGame(mi, di, mode = 'std', perks = {}, rnd = Math.random, x = {}) {
-  const map = x.gen ? randomMap(x.gen) : MAPS[mi], mods = (x.mods || []).map(k => MODS[k]), mul = k => mods.reduce((a, m) => a * (m[k] || 1), 1), any = k => mods.some(m => m[k]), D0 = DIFFS[di], diff = { ...D0, speed: D0.speed * mul('speed'), crowd: D0.crowd * mul('crowd'), boss: x.plan && x.plan.hp || D0.boss, waves: x.plan ? x.plan.waves : D0.waves }, m = MODES[mode], turn = p => m.rev ? [...p].reverse() : p;
+  const map = x.own && ownMap(x.own) || (x.gen ? randomMap(x.gen) : MAPS[mi]), mods = (x.mods || []).map(k => MODS[k]), mul = k => mods.reduce((a, m) => a * (m[k] || 1), 1), any = k => mods.some(m => m[k]), D0 = DIFFS[di], diff = { ...D0, speed: D0.speed * mul('speed'), crowd: D0.crowd * mul('crowd'), boss: x.plan && x.plan.hp || D0.boss, waves: x.plan ? x.plan.waves : D0.waves }, m = MODES[mode], turn = p => m.rev ? [...p].reverse() : p;
   const lives = m.lives || Math.round((diff.lives + 25 * (perks.luck || 0)) * mul('lives'));
   const G = { mi, di, mode, map, diff, rnd, perks, x, heroes: x.heroes || ['dot'], range: mul('range'), upg: mul('upg'), nosell: any('nosell'), moult: any('darn'), quick: any('hero'), plus: any('plus') ? 1 : 0, cheapK: Object.assign({}, ...mods.map(m => m.cheap || {})), tokens: Math.round((x.plan && x.plan.cash || 650) * mul('cash')) + 100 * (perks.float || 0), lives, maxLives: lives, wave: 0, total: diff.waves, active: false, over: null, endless: false, t: 0,
     en: [], tw: [], shots: [], puddles: [], mines: [], queue: [], later: [], ev: [], id: 1, pops: 0, stim: 0, cool: { wash: 0, spin: 0 } };
@@ -33,6 +33,10 @@ function newGame(mi, di, mode = 'std', perks = {}, rnd = Math.random, x = {}) {
   G.paths = paths.map(p => buildPath(p, map.bend)); G.plan = x.plan; G.wave0 = x.plan ? x.plan.from : 0;
   G.air = ((!m.rev && map.air) || paths.map(p => [p[0], p[p.length - 1]])).map(p => buildPath(p, 2));
   G.ends = paths.map(p => p[p.length - 1]).filter((p, i, a) => a.findIndex(q => q[0] === p[0] && q[1] === p[1]) === i); G.end = G.ends[0];
+  // surprises: powder barrels and bridges to tap, and trains that come by themselves
+  G.tricks = kegSpots(map).map(([x, y]) => ({ kind: 'keg', x, y, back: 0 }));
+  if (map.cut) for (const p of G.paths) for (let i = 1; i < p.pts.length; i++) if ((p.pts[i - 1][0] - map.cut.at) * (p.pts[i][0] - map.cut.at) <= 0 && p.pts[i - 1][0] !== p.pts[i][0]) { const y = p.pts[i][1], old = G.tricks.find(t => t.kind === 'bridge' && Math.abs(t.y - y) < .5), at = [p, p.cum[i]]; if (old) { if (!old.at.some(a => a[0] === p && Math.abs(a[1] - at[1]) < 1)) old.at.push(at) } else G.tricks.push({ kind: 'bridge', x: map.cut.at, y, at: [at], open: 0, cool: 0 }) }
+  G.train = map.train ? { t: 9, run: 0, d: 0, hit: new Set } : null; G.wards = [];
   return G;
 }
 const EDGE = .15, ROAD = .42, radOf = k => TOWERS[k].rad;
@@ -40,6 +44,8 @@ function canBuild(G, x, y, k = 'rifle') {
   const R = radOf(k);
   if (x < -EDGE || y < -EDGE || x > COLS - 1 + EDGE || y > ROWS - 1 + EDGE || y < (G.map.wet ?? -9)) return false;
   for (const e of G.ends) if (dist(x, y, ...e) < .65 + R) return false;
+  if (G.map.train && Math.abs(x - G.map.train.at) < .42 + R) return false; if (G.map.cut && Math.abs(x - G.map.cut.at) < G.map.cut.w / 2 + R) return false;
+  for (const q of G.tricks) if (dist(x, y, q.x, q.y) < (q.kind === 'keg' ? .2 : .7) + R) return false;
   for (const p of G.map.props) if (dist(x, y, p[1], p[2]) < .38 + R) return false;
   for (const t of G.tw) if (dist(x, y, t.x, t.y) < R + radOf(t.k)) return false;
   for (const p of G.paths) for (let i = 0; i < p.pts.length; i += 3) if (dist(x, y, ...p.pts[i]) < ROAD + R) return false;
@@ -81,13 +87,14 @@ function sellBack(G) { let m = .7 + .05 * (G.perks.back || 0), e = 0; for (const
 const refund = (G, t) => t.fresh && !G.active ? t.spent : Math.floor(t.spent * sellBack(G));
 const allowed = (G, k) => TOWERS[k].hero ? G.heroes.includes(k) : !MODES[G.mode].only || MODES[G.mode].only.includes(k);
 
-function build(G, k, x, y, force) {
+// look: what a cat looks like, [coat, hat, outfit]
+function build(G, k, x, y, force, look) {
   const cost = priceOf(G, k);
   if (G.over || !allowed(G, k) || (G.tokens < cost && !force) || !canBuild(G, x, y, k) || (TOWERS[k].hero && G.tw.some(t => t.k === k))) return null;
   G.tokens -= cost;
   const t = { id: G.id++, n: G.tn = (G.tn || 0) + 1, k, x, y, up: [0, 0, 0], lvl: TOWERS[k].hero ? 1 + (G.perks.dot || 0) : 0, cd: .2, spent: cost, fresh: true, aim: TOWERS[k].aim || 'first', fire: 9, tangle: 0, pops: 0, born: G.t, ac: {}, rage: 0, fx: x, fy: y, pa: G.id * 1.7, bcd: 1, rcd: 1 };
-  if (k === 'sniper') { t.cat = nextCat(G); G.cats = (G.cats || 0) + 1 }
-  G.tw.push(t); refreshAll(G); G.ev.push({ e: 'build', x, y }); return t;
+  if (k === 'sniper') { t.cat = look || [nextCat(G), 0, 0]; G.cats = (G.cats || 0) + 1 }
+  G.tw.push(t); refreshAll(G); G.ev.push({ e: 'build', x, y, k, id: t.id }); return t;
 }
 function upgrade(G, t, i, force) {
   const c = upCost(G, t, i); if (G.over || c == null || (G.tokens < c && !force)) return false;
@@ -102,12 +109,12 @@ function startWave(G) {
   let pay = 0; for (const t of G.tw) { t.fresh = false; if (t.s.pay) pay += t.s.pay } let rate = 0; for (const t of G.tw) rate = Math.max(rate, t.s.rate || 0); pay += Math.min(300, G.tokens * rate);
   G.drip = pay; G.dripT = pay ? 1 : 0;
   for (const g of makeWave(G.wave, G.total, G.map.boss, G.plan)) { const n = FOES[g.k].boss ? g.n : Math.round(g.n * (G.wave < 6 && !G.plan ? 1 : 1 + (G.diff.crowd - 1) * Math.min(1, (G.wave + G.wave0) / 20))), gap = g.gap * g.n / n; for (let i = 0; i < n; i++) G.queue.push({ t: G.t + g.at + i * gap, k: g.k, p: i % G.paths.length, sneak: g.sneak, darn: g.darn || G.moult }) }
-  G.queue.sort((a, b) => a.t - b.t); G.ev.push({ e: 'wave' }); return true;
+  G.queue.sort((a, b) => a.t - b.t); G.ev.push({ e: 'wave' }); if (G.train) Object.assign(G.train, { t: 9, run: 0 }); return true;
 }
 function setKind(G, e, k) {
   const f = FOES[k]; e.k = k; e.f = f;
   const w = G.wave + G.wave0; let hp = f.hp; if (f.boss) hp = f.boss * G.diff.boss * (G.wave > G.total ? 1.5 ** ((G.wave - G.total) / 10) : 1); if (f.big && !f.boss) hp *= 1 + Math.max(0, Math.min(w, 70) - 40) * .025; if (f.big && w > 80) hp *= 1.07 ** (w - 80);
-  e.hp = e.max = hp; e.tick = f.boss ? 5 : 1.5;
+  e.hp = e.max = hp; e.tick = f.boss ? 5 : 1.5; e.under = 0;
 }
 function spawn(G, k, p, d = 0, sneak = false, darn = false) {
   const e = { id: G.id++, p, d, sneak, darn, grow: 2.5, slow: 0, slowT: 0, stun: 0, burn: 0, burnT: 0, mark: 0, markT: 0, pull: 0, hurt: 9, off: (G.rnd() - .5) * .34, ph: G.rnd() * 9, born: G.t, a: 0 };
@@ -119,12 +126,14 @@ function hurt(G, e, dmg, src, s = {}, shot) { // returns true if it did anything
   if (immune(e, s)) { G.ev.push({ e: 'clink', x: e.x, y: e.y }); return false }
   if (dmg <= 0) return false;
   if (e.markT > 0) dmg += e.mark;
+  if (!e.f.big && !e.f.ward) for (const w of G.wards) if (!w.dead && dist(w.x, w.y, e.x, e.y) < (w.f.big ? 1.9 : 1.2)) { dmg *= .5; e.kept = G.t; break }
   if (e.f.big && s.bigdmg) dmg *= 1 + s.bigdmg;
   e.hurt = 0; e.hp -= dmg;
   while (e.hp <= 0 && !e.dead) {
     const over = -e.hp, f = e.f, pay = f.pay || 1, w = G.wave + G.wave0; G.pops++; if (src) src.pops++;
     G.purse = (G.purse || 0) + pay * (w > 80 ? .04 : w > 60 ? .1 : w > 45 ? .22 : w > 30 ? .5 : w > 20 ? .75 : 1); const whole = Math.floor(G.purse); G.tokens += whole; G.purse -= whole;
     G.ev.push({ e: 'peel', x: e.x, y: e.y, k: e.k, fly: f.fly });
+    if (f.gas) { let n = 0; for (const t of G.tw) if (n < 3 && !(t.tangle > 0) && dist(t.x, t.y, e.x, e.y) < 1.35) { t.tangle = 2.5; n++ } G.ev.push({ e: 'gas', x: e.x, y: e.y, n }) }
     if (!f.in) { e.dead = true; break }
     const kids = f.in; setKind(G, e, kids[0]);
     for (let i = 1; i < kids.length; i++) {
@@ -144,7 +153,7 @@ function status(G, e, s, src) { // everything a hit can do besides damage
   if (s.burn) { e.burn = Math.max(e.burnT > 0 ? e.burn : 0, s.burn); e.burnT = 3; e.by = src } if (s.mark && (!e.f.big || s.big)) { e.mark = Math.max(e.markT > 0 ? e.mark : 0, s.mark); e.markT = 3.5 } if (s.reveal) e.sneak = false;
 }
 const left = e => e.path.len - e.d;
-const seen = (e, s, G) => (!e.sneak || s.eye || (G && G.reveal)) && (!e.f.fly || s.air);
+const seen = (e, s, G) => !(e.under > 0) && (!e.sneak || s.eye || (G && G.reveal)) && (!e.f.fly || s.air);
 const RANK = Object.keys(FOES);
 const SORT = { first: (a, b) => left(a) - left(b), last: (a, b) => left(b) - left(a), strong: (a, b) => RANK.indexOf(b.k) - RANK.indexOf(a.k) || left(a) - left(b) };
 function targets(G, t, n = 1, x = t.x, y = t.y, r = t.s.r) {
@@ -156,9 +165,9 @@ function targets(G, t, n = 1, x = t.x, y = t.y, r = t.s.r) {
 const pullBack = (e, d, big) => { if (e.f.big && !big) return; e.pull = Math.max(e.pull, d * (e.f.big ? .35 : 1)) };
 function blast(G, x, y, r, s, src, shot) {
   let n = 0;
-  for (const e of G.en.slice()) if (n < s.cap && !e.dead && (!e.f.fly || s.air) && dist(e.x, e.y, x, y) <= r + e.f.size * .4) { n++; if (!immune(e, s)) status(G, e, s, src); if (s.dmg > 0) hurt(G, e, s.dmg, src, s) }
+  for (const e of G.en.slice()) if (n < s.cap && !e.dead && (!(e.under > 0) || s.deep) && (!e.f.fly || s.air) && dist(e.x, e.y, x, y) <= r + e.f.size * .4) { n++; if (!immune(e, s)) status(G, e, s, src); if (s.dmg > 0) hurt(G, e, s.dmg, src, s) }
 }
-const speedNow = (G, e) => e.stun > 0 ? 0 : (e.dash > 0 ? 4 : 1) * e.f.sp * .92 * G.diff.speed * (1 - (e.slowT > 0 ? e.slow : 0));
+const speedNow = (G, e) => e.stun > 0 ? 0 : (e.dash > 0 ? 4 : e.under > 0 ? (e.f.boss ? 3.4 : 1.7) : 1) * e.f.sp * .92 * G.diff.speed * (1 - (e.slowT > 0 ? e.slow : 0));
 
 function layMine(G, t, x, y, s = t.s) { G.mines.push({ x, y, s, src: t, left: s.charge, t: s.life, hit: new Set, id: G.id++, sx: t.x, sy: t.y, age: 0 }); if (G.mines.length > 160) G.mines.shift() }
 function fire(G, t) {
@@ -208,16 +217,35 @@ function flyers(G, t, dt) { // planes circle, helicopters follow the front of th
   if (s.gust && (t.gcd = (t.gcd || 0) - dt) <= 0) { const es = targets(G, t, 14, t.fx, t.fy, 1.3); if (es.length) { t.gcd = 2.6; for (const e of es) pullBack(e, s.gust, s.big); G.ev.push({ e: 'gust', x: t.fx, y: t.fy }) } else t.gcd = .2 }
 }
 
+const BROOD = { stag: 3, warden: 2, hornet: 4, digger: 2 }; // how many a boss brings at a time
+function dive(G, e, t) { e.under = t; G.ev.push({ e: 'dig', x: e.x, y: e.y, big: e.f.big, down: 1 }) }
 function bossTurn(G, e, dt) {
   const f = e.f, half = e.hp < e.max * .5; if (e.dash > 0) e.dash -= dt; if ((e.tick -= dt) > 0) return; e.tick = 5.5; e.turn = (e.turn || 0) + 1;
   if (f.charge && (e.k === 'ram' || half) && e.turn % 2) { e.dash = 1.1; G.ev.push({ e: 'charge', x: e.x, y: e.y }) }
-  if (f.lays && (e.turn % 2 === 0 || e.k === 'brood')) { const n = f.lays === 'stag' ? 3 : 5 + G.di * 2; for (let i = 0; i < n; i++) { const c = spawn(G, f.lays, e.p, Math.max(0, e.d - .5 - i * .2)); c.born = -9 } G.ev.push({ e: 'lay', x: e.x, y: e.y, egg: 1 }) }
+  if (f.dig && left(e) > 7) dive(G, e, 2);
+  if (f.lays && (e.turn % 2 === 0 || e.k === 'brood')) { const n = BROOD[f.lays] || 5 + G.di * 2; for (let i = 0; i < n; i++) { const c = spawn(G, f.lays, e.p, Math.max(0, e.d - .5 - i * .2)); c.born = -9 } G.ev.push({ e: 'lay', x: e.x, y: e.y, egg: 1 }) }
   if (f.tangle && (e.k === 'volt' || e.turn % 2 === 0)) { const near = G.tw.filter(t => dist(t.x, t.y, e.x, e.y) < 3.2 && !(t.tangle > 0)).sort((a, b) => dist(a.x, a.y, e.x, e.y) - dist(b.x, b.y, e.x, e.y)).slice(0, 2 + G.di); for (const t of near) { t.tangle = 5; G.ev.push({ e: 'tangle', x: e.x, y: e.y, tx: t.x, ty: t.y, k: e.k }) } }
+}
+/* ---------- surprises on the map ---------- */
+function useTrick(G, i) { // a player taps a barrel or a bridge
+  const q = G.tricks[i], W = G.wave + G.wave0; if (!q || !G.active || G.over) return false;
+  if (q.kind === 'keg') { if (q.back > G.wave) return false; q.back = G.wave + 3; blast(G, q.x, q.y, 1.7, { dmg: 6 + W + (W > 30 ? (W - 30) ** 1.7 : 0), cap: 60, metal: 1, soft: 1, live: 1, deep: 1, bigdmg: 3, burn: 1 + W / 10 }, null); G.ev.push({ e: 'boom', x: q.x, y: q.y, r: 1.8 }, { e: 'keg', x: q.x, y: q.y }); return true }
+  if (q.cool > 0) return false; q.open = 5; q.cool = 45; const half = G.map.cut.w / 2;
+  for (const e of G.en.slice()) if (!e.dead && !e.f.fly && !(e.under > 0)) for (const [p, d] of q.at) if (e.path === p && Math.abs(e.d - d) < half + .1) { G.ev.push({ e: 'splash', x: e.x, y: e.y }); hurt(G, e, (12 + W * 1.5) * (e.f.big ? 6 : 1), null, { metal: 1, soft: 1, live: 1 }) }
+  G.ev.push({ e: 'bridge', x: q.x, y: q.y }); return true;
+}
+const TRAIN = { v: 8, len: 4.6, from: -9, to: 18 };
+function surprises(G, dt) {
+  for (const q of G.tricks) if (q.kind === 'bridge') { q.cool = Math.max(0, q.cool - dt); if (q.open > 0 && (q.open -= dt) <= 0) G.ev.push({ e: 'bridge', x: q.x, y: q.y, shut: 1 }) }
+  const T = G.train; if (!T || !G.active) return; if (!T.run) { const a = T.t; T.t -= dt; if (a > 2.6 && T.t <= 2.6) G.ev.push({ e: 'bell', x: G.map.train.at, y: 4 }); if (T.t <= 0) { T.run = 1; T.d = TRAIN.from; T.hit = new Set; G.ev.push({ e: 'train' }) } return }
+  T.d += TRAIN.v * dt; const W = G.wave + G.wave0, at = G.map.train.at; if (T.d - TRAIN.len > TRAIN.to) { T.run = 0; T.t = 22; return }
+  for (const e of G.en.slice()) if (!e.dead && !e.f.fly && !(e.under > 0) && !T.hit.has(e.id) && Math.abs(e.x - at) < .4 + e.f.size * .4 && e.y < T.d + .2 && e.y > T.d - TRAIN.len) { T.hit.add(e.id); G.ev.push({ e: 'bump', x: e.x, y: e.y }); hurt(G, e, (10 + W) * (e.f.big ? 5 : 1), null, { metal: 1, soft: 1, live: 1 }) }
 }
 function step(G, dt) {
   if (G.over) return;
   G.t += dt; if (G.stim > 0) G.stim -= dt;
   while (G.queue.length && G.queue[0].t <= G.t) { const q = G.queue.shift(); spawn(G, q.k, q.p, 0, q.sneak, q.darn) }
+  if (G.tricks.length || G.train) surprises(G, dt); if (G.wards.length || G.en.some(e => e.f.ward)) G.wards = G.en.filter(e => e.f.ward && !(e.under > 0));
   for (const l of G.later) if (l.t <= G.t) { l.f(); l.done = true } if (G.later.length) G.later = G.later.filter(l => !l.done);
   if (G.active) { for (const k in G.cool) G.cool[k] = Math.max(0, G.cool[k] - dt); if (G.dripT > 0 && (G.dripT -= dt) <= 0) { G.tokens += Math.round(G.drip); for (const t of G.tw) if (t.s.pay) G.ev.push({ e: 'pay', x: t.x, y: t.y, n: t.s.pay }) } }
   for (const p of G.puddles) { p.t -= dt; for (const e of G.en) if (!e.f.fly && dist(e.x, e.y, p.x, p.y) < p.r) slowBy(e, .5, .3) } G.puddles = G.puddles.filter(p => p.t > 0);
@@ -227,8 +255,9 @@ function step(G, dt) {
     if (e.burnT > 0) { const a = Math.ceil(e.burnT * 2); e.burnT -= dt; if (Math.ceil(e.burnT * 2) < a) { hurt(G, e, e.burn / 2, e.by, { metal: 1, soft: 1, live: 1 }); if (e.dead) continue } }
     if (e.darn && e.top > 0) { const i = CHAIN.indexOf(e.k); if (i >= 0 && i < e.top) { if ((e.grow -= dt) <= 0) { e.grow = 2.5; setKind(G, e, CHAIN[i + 1]) } } }
     if (e.f.heal && (e.tick -= dt) <= 0) { e.tick = 1.6; let n = 0; for (const o of G.en) if (n < 4 && !o.dead && WRAP[o.k] && dist(o.x, o.y, e.x, e.y) < 1.5) { setKind(G, o, WRAP[o.k]); n++ } if (n) G.ev.push({ e: 'heal', x: e.x, y: e.y }) }
+    if (e.under > 0) { if ((e.under -= dt) <= 0) G.ev.push({ e: 'dig', x: e.x, y: e.y, big: e.f.big }) } else if (e.f.dig && !e.f.boss && left(e) > 4 && (e.tick -= dt) <= 0) { e.tick = 2.8; dive(G, e, 1.7) }
     if (e.f.boss) bossTurn(G, e, dt);
-    if (e.pull > 0) { const m = Math.min(e.pull, 7 * dt); e.pull -= m; e.d = Math.max(.35, e.d - m) } else e.d += speedNow(G, e) * dt;
+    if (e.pull > 0) { const m = Math.min(e.pull, 7 * dt); e.pull -= m; e.d = Math.max(.35, e.d - m) } else { const was = e.d; e.d += speedNow(G, e) * dt; if (G.map.cut && !e.f.fly && !(e.under > 0)) for (const q of G.tricks) if (q.open > 0) for (const [p, d] of q.at) { const stop = d - G.map.cut.w / 2 - .12 - e.f.size * .5; if (e.path === p && was <= stop + .15 && e.d > stop) e.d = was } }
     const ox = e.x, oy = e.y; [e.x, e.y] = onPath(e.path, e.d); if (e.pull <= 0 && (e.x !== ox || e.y !== oy)) e.a = Math.atan2(e.y - oy, e.x - ox);
     if (e.d >= e.path.len) {
       e.dead = true; const n = Math.min(G.lives, Math.ceil(LAYERS[e.k] - e.f.hp + Math.min(e.f.hp, e.hp))); G.lives -= n; G.ev.push({ e: 'steal', x: e.x, y: e.y, n });
@@ -279,7 +308,7 @@ const POWERS = { wash: { name: 'Artillery', cool: 45, does: 'Tap the ground to s
 const heroOf = (G, k) => G.tw.find(t => k ? t.k === k : TOWERS[t.k].hero);
 function power(G, k, x, y) {
   if (G.cool[k] > 0 || !G.active || G.over) return false;
-  if (k === 'wash') { const W = G.wave + G.wave0, s = { dmg: 3 + W * .5 + (W > 40 ? (W - 40) ** 1.6 : 0), cap: 200, air: 1, metal: 1, soft: 1, live: 1, slow: .4, slowT: 2, bigdmg: 3 }; for (let i = 0; i < 6; i++) { const a = i * 1.26, r = i ? .75 : 0; G.later.push({ t: G.t + .5 + i * .09, f: () => { const u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; blast(G, u, v, 1, { ...s, dmg: s.dmg / 2 }, null); G.ev.push({ e: 'boom', x: u, y: v, r: 1.1, fall: 1 }) } }) } G.ev.push({ e: 'wash', x, y, r: 1.6 }) }
+  if (k === 'wash') { const W = G.wave + G.wave0, s = { dmg: 3 + W * .5 + (W > 40 ? (W - 40) ** 1.6 : 0), cap: 200, air: 1, metal: 1, soft: 1, live: 1, slow: .4, slowT: 2, bigdmg: 3, deep: 1 }; for (let i = 0; i < 6; i++) { const a = i * 1.26, r = i ? .75 : 0; G.later.push({ t: G.t + .5 + i * .09, f: () => { const u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; blast(G, u, v, 1, { ...s, dmg: s.dmg / 2 }, null); G.ev.push({ e: 'boom', x: u, y: v, r: 1.1, fall: 1 }) } }) } G.ev.push({ e: 'wash', x, y, r: 1.6 }) }
   if (k === 'spin') { for (const e of G.en) { pullBack(e, 4, true); if (!e.f.big) e.stun = 1.2 } G.ev.push({ e: 'spin' }) }
   G.cool[k] = POWERS[k].cool * (1 - .15 * (G.perks[k] || 0)); return true;
 }
@@ -302,11 +331,11 @@ function useAbility(G, k) { // the readiest unit that has it uses it
   return true;
 }
 // The next cat: the first one that is not on the field yet, or the next in turn once they all are.
-function nextCat(G) { const i = CATS.findIndex((_, i) => !G.tw.some(t => t.cat === i)); return i < 0 ? (G.cats || 0) % CATS.length : i }
-const saveRun = G => ({ v: 3, x: G.x, mi: G.mi, di: G.di, mode: G.mode, tokens: Math.floor(G.tokens), lives: G.lives, wave: G.wave, endless: G.endless, pops: G.pops, cool: G.cool, tw: G.tw.map(t => [t.k, +t.x.toFixed(3), +t.y.toFixed(3), t.up, t.lvl, t.spent, t.aim, t.pops, t.ac, t.own || 0, t.cat]) });
-function loadRun(s, perks) {
-  const G = newGame(s.mi, s.di, s.mode, perks, Math.random, s.x || {}); Object.assign(G, { tokens: s.tokens, lives: s.lives, wave: s.wave, endless: s.endless, pops: s.pops, cool: { ...s.cool } });
-  for (const [k, x, y, up, lvl, spent, aim, pops, ac, own, cat] of s.tw) G.tw.push({ cat: k === 'sniper' ? cat ?? nextCat(G) : undefined, id: G.id++, n: G.tn = (G.tn || 0) + 1, k, x, y, up: [...up], lvl, spent, aim, pops, ac: { ...ac }, own, cd: .2, fresh: false, fire: 9, tangle: 0, born: -9, rage: 0, fx: x, fy: y, pa: G.id * 1.7, bcd: 1, rcd: 1 });
+function nextCat(G) { const i = CATS.slice(0, FREECATS).findIndex((_, i) => !G.tw.some(t => t.cat && t.cat[0] === i)); return i < 0 ? (G.cats || 0) % FREECATS : i }
+const saveRun = G => ({ v: 3, x: G.x, mi: G.mi, di: G.di, mode: G.mode, tokens: Math.floor(G.tokens), lives: G.lives, wave: G.wave, endless: G.endless, pops: G.pops, cool: G.cool, tw: G.tw.map(t => [t.k, +t.x.toFixed(3), +t.y.toFixed(3), t.up, t.lvl, t.spent, t.aim, t.pops, t.ac, t.own || 0, t.cat]), tr: G.tricks.map(q => q.back || 0) });
+function loadRun(s, perks, rnd = Math.random) {
+  const G = newGame(s.mi, s.di, s.mode, perks, rnd, s.x || {}); (s.tr || []).forEach((b, i) => { if (G.tricks[i]) G.tricks[i].back = b }); Object.assign(G, { tokens: s.tokens, lives: s.lives, wave: s.wave, endless: s.endless, pops: s.pops, cool: { ...s.cool } });
+  for (const [k, x, y, up, lvl, spent, aim, pops, ac, own, cat] of s.tw) G.tw.push({ cat: k === 'sniper' ? Array.isArray(cat) ? cat : [cat ?? nextCat(G), 0, 0] : undefined, id: G.id++, n: G.tn = (G.tn || 0) + 1, k, x, y, up: [...up], lvl, spent, aim, pops, ac: { ...ac }, own, cd: .2, fresh: false, fire: 9, tangle: 0, born: -9, rage: 0, fx: x, fy: y, pa: G.id * 1.7, bcd: 1, rcd: 1 });
   refreshAll(G); return G;
 }
 const starsFor = (G) => G.lives >= G.maxLives ? 3 : G.lives >= G.maxLives / 2 ? 2 : 1;

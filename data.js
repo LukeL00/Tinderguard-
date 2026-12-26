@@ -40,7 +40,7 @@ const MAPS = [
     props: [['tree', 0, 0], ['tree', 2, 0], ['bush', 3, .2], ['rock', 1, 4.4], ['tree', 0, 6], ['bush', 2, 8], ['tent', 2.8, 5.6], ['bush', 8, 8.1], ['tree', 7.5, 4]] },
   { name: 'Dry Wells Pass', theme: 'desert', level: 'Steady', bend: .9, boss: 'ram',
     paths: [[[-1, 7], [2, 7], [2, 1], [5, 1], [5, 7], [8, 7], [8, 1], [11, 1], [11, 6]]],
-    props: [['cactus', 0, 0], ['rock', 1, 0], ['wreck', .1, 3], ['cactus', 0, 5], ['rock', 6.5, 0], ['hedgehog', 7.2, 0], ['cactus', 13, 2], ['rock', 13, 5], ['tent', 12.5, 8], ['barrel', 9.6, 8.2]] },
+    kegs: 2, props: [['cactus', 0, 0], ['rock', 1, 0], ['wreck', .1, 3], ['cactus', 0, 5], ['rock', 6.5, 0], ['hedgehog', 7.2, 0], ['cactus', 13, 2], ['rock', 13, 5], ['tent', 12.5, 8], ['barrel', 9.6, 8.2]] },
   { name: 'Canal Crossing', theme: 'canal', level: 'Steady', bend: 1.3, wet: 1.2, boss: 'brood',
     paths: [[[-1, 6], [2, 6], [2, 2], [6, 2], [6, 6], [9, 6], [9, 2], [12, 2], [12, 7]]],
     props: [['reeds', 0, 0], ['reeds', 5, 0], ['boat', 3, -.2], ['reeds', 12, 0], ['lamp', 4, 4], ['crates', 0, 8], ['lamp', 10.5, 5], ['sandbags', 7.5, 8], ['reeds', 8, 0]] },
@@ -49,20 +49,20 @@ const MAPS = [
     props: [['pine', 0, 0], ['pine', 0, 2], ['rock', 13, 3], ['pine', 13, 6], ['pine', 13, 8], ['tent', 8, -.1], ['pine', 0, 6], ['hedgehog', 0, 8], ['pine', 4, 2.5]] },
   { name: 'Bunker Nine', theme: 'bunker', level: 'Tricky', bend: .7, boss: 'volt',
     paths: [[[-1, 1], [4, 1], [4, 4], [8, 4], [8, 1], [11, 1], [11, 7], [6, 7]], [[-1, 7], [2, 7], [2, 4], [8, 4], [8, 1], [11, 1], [11, 7], [6, 7]]],
-    props: [['boiler', 0, 4], ['barrel', 0, 2.9], ['crates', 6, 0], ['crates', 13, 0], ['boiler', 13, 4], ['barrel', 13, 5.2], ['crates', 13, 8], ['barrel', 4, 8.2], ['crates', 0, 8.4], ['barrel', 6, 2]] },
+    kegs: 2, props: [['boiler', 0, 4], ['barrel', 0, 2.9], ['crates', 6, 0], ['crates', 13, 0], ['boiler', 13, 4], ['barrel', 13, 5.2], ['crates', 13, 8], ['barrel', 4, 8.2], ['crates', 0, 8.4], ['barrel', 6, 2]] },
   { name: 'Rooftop Airbase', theme: 'roof', level: 'Hard', bend: 1, boss: 'volt',
     paths: [[[-1, 1], [11, 1], [11, 4], [4, 4]], [[-1, 7], [11, 7], [11, 4], [4, 4]]],
     air: [[[-1, 1], [10, 2], [4, 4]], [[-1, 7], [10, 6], [4, 4]]],
     props: [['chimney', 0, 4], ['skylight', 1.2, 4], ['vent', 5, -.2], ['chimney', 13, 0], ['vent', 13, 4], ['skylight', 8, 8.2], ['crates', 13, 8], ['barrel', 2, -.2]] },
   { name: 'The Foundry', theme: 'foundry', level: 'Hard', bend: 1, boss: 'king',
     paths: [[[-1, 4], [3, 4], [3, 1], [11, 1], [11, 7], [6, 7], [6, 4], [8.5, 4]], [[-1, 4], [3, 4], [3, 7], [6, 7], [6, 4], [8.5, 4]]],
-    props: [['ingots', 0, 0], ['ingots', 0, 7.5], ['boiler', 13, 0], ['hedgehog', 13, 6], ['crates', 5, 2.6], ['ingots', 9, 8.2], ['hedgehog', 1, 2.2], ['boiler', 13, 3]] },
+    kegs: 2, props: [['ingots', 0, 0], ['ingots', 0, 7.5], ['boiler', 13, 0], ['hedgehog', 13, 6], ['crates', 5, 2.6], ['ingots', 9, 8.2], ['hedgehog', 1, 2.2], ['boiler', 13, 3]] },
   { name: 'Night Harbour', theme: 'dock', level: 'Steady', bend: .8, wet: 1.1, boss: 'brood',
     paths: [[[-1, 3], [4, 3], [4, 7], [8, 7], [8, 2.4], [12.4, 2.4], [12.4, 7]]],
     props: [['boat', 2, -.3], ['boat', 9.5, -.4], ['lamp', 2.2, 5], ['container', 0.4, 6.4], ['container', 0.4, 7.8], ['lamp', 6, 4.4], ['crates', 6, 2], ['container', 10.3, 8.1], ['lamp', 10.3, 5]] },
   { name: 'Broken Street', theme: 'city', level: 'Tricky', bend: .5, boss: 'volt',
     paths: [[[-1, 6], [3, 6], [3, 2], [7, 2], [7, 7.4], [11.6, 7.4], [11.6, 1.2], [9, 1.2]]],
-    props: [['ruin', .6, .4], ['ruin', 4.9, 4.6], ['ruin', 13, 4], ['wreck', 1, 3.6], ['sandbags', 5, 0], ['lamp', 9.3, 4.4], ['barrel', 13, 0], ['crates', 4.8, 8], ['wreck', 0, 8.1]] },
+    kegs: 3, props: [['ruin', .6, .4], ['ruin', 4.9, 4.6], ['ruin', 13, 4], ['wreck', 1, 3.6], ['sandbags', 5, 0], ['lamp', 9.3, 4.4], ['barrel', 13, 0], ['crates', 4.8, 8], ['wreck', 0, 8.1]] },
   { name: 'Green Hell', theme: 'jungle', level: 'Tricky', bend: 1.2, boss: 'volt',
     paths: [[[-1, 1], [6, 1], [6, 5], [2, 5], [2, 7.4], [9.4, 7.4], [9.4, 1.6], [12.6, 1.6], [12.6, 6.6]]],
     props: [['palm', 0, 3], ['palm', 3.8, 3], ['fern', 8, 0], ['palm', 11, 5], ['fern', 0, 6], ['palm', 0, 8], ['rock', 7.6, 3.4], ['tent', 11, 8.1], ['fern', 13, 0], ['palm', 7.8, 5.4]] },
@@ -70,29 +70,61 @@ const MAPS = [
     paths: [[[-1, 2.4], [5, 2.4], [5, 6.6], [1.4, 6.6]], [[-1, 2.4], [5, 2.4], [5, 6.6], [12, 6.6], [12, 2.4], [8, 2.4]]],
     air: [[[-1, 2.4], [1.4, 6.6]], [[-1, 2.4], [8, 2.4]]],
     props: [['rock', 0, 4.6], ['rock', 3, 4.6], ['hedgehog', 7, 4.6], ['rock', 9.6, 4.6], ['barrel', 13, 8], ['rock', 3, 8.4], ['ingots', 13, .9]] },
+  { name: 'Swing Bridge', theme: 'canal', level: 'Steady', bend: .9, boss: 'brood', cut: { at: 6.5, w: 1.15 }, note: 'Tap a bridge to open it',
+    paths: [[[-1, 1.4], [10.4, 1.4], [10.4, 4.4], [2.4, 4.4], [2.4, 7.2], [12.2, 7.2]]],
+    props: [['lamp', 0, 3], ['crates', 0, 5], ['bush', 0, 8], ['tree', 13, 0], ['lamp', 12.4, 3], ['crates', 13, 5], ['tree', 3.4, -.1], ['bush', 9.6, -.1]] },
+  { name: 'Level Crossing', theme: 'yard', level: 'Tricky', bend: .7, boss: 'auger', train: { at: 6.5 }, note: 'Trains run over whatever is on the line',
+    paths: [[[-1, 2], [10.6, 2], [10.6, 5.2], [2, 5.2], [2, 7.8], [12.2, 7.8]]],
+    props: [['hut', 0, .2], ['crates', 0, 4], ['lamp', 5, .4], ['tree', 13, 0], ['sandbags', 12.6, 3.4], ['barrel', 0, 6.8], ['tree', 13, 5.8], ['lamp', 8, 3.6]] },
+  { name: 'Powder Works', theme: 'foundry', level: 'Tricky', bend: .8, boss: 'auger', kegs: 6, note: 'Tap a powder barrel to blow it up',
+    paths: [[[-1, 7], [3, 7], [3, 1], [7, 1], [7, 5], [10, 5], [10, 1], [12.6, 1], [12.6, 7.4], [6, 7.4]]],
+    props: [['ingots', 0, 0], ['boiler', 0, 3], ['crates', 0, 5], ['barrel', 5, 7.8], ['hedgehog', 5, 4.4], ['ingots', 0, 8.4], ['crates', 8.5, 0]] },
+  { name: 'The Deep', theme: 'deep', level: 'Hard', bend: 1.1, boss: 'moth', kegs: 3, train: { at: 9.2 }, note: 'Ore wagons and powder barrels',
+    paths: [[[-1, 4], [2.4, 4], [2.4, 1], [6.6, 1], [6.6, 7.4], [11.8, 7.4], [11.8, 3.6]], [[-1, 4], [2.4, 4], [2.4, 7.4], [11.8, 7.4], [11.8, 3.6]]],
+    air: [[[-1, 1], [6, 2], [11.8, 3.6]], [[-1, 7], [6, 6], [11.8, 3.6]]],
+    props: [['crystal', 0, 1], ['crystal', 4.5, 4], ['rock', 0, 7], ['crystal', 13, 0], ['lamp', 7.8, 3], ['rock', 13, 6], ['crystal', 0, 8.4], ['lamp', 4.6, 2.6]] },
+  { name: 'The Copper Court', theme: 'copper', level: 'Hard', bend: 1, boss: 'queen', kegs: 3, cut: { at: 7, w: 1.1 }, note: 'Bridges to open and barrels to light',
+    paths: [[[-1, 1], [11, 1], [11, 4.2], [4, 4.2]], [[-1, 7.6], [11, 7.6], [11, 4.2], [4, 4.2]]],
+    air: [[[-1, 1], [9, 2], [4, 4.2]], [[-1, 7.6], [9, 6.4], [4, 4.2]]],
+    props: [['pillar', 0, 2.6], ['pillar', 0, 6], ['pillar', 13, 0], ['pillar', 13, 8.4], ['crystal', 13, 4.2], ['pillar', 1.6, 4.2], ['crystal', 9.2, 6]] },
 ];
 
-// The campaign: four chapters of three missions. from: where in the list of waves it starts. waves: how many.
+// The campaign: seven chapters of three missions, in two parts. from: where in the list of waves it starts. waves: how many.
 const CHAPTERS = [
   { name: 'The Border', text: 'The tin garrison has kept the Lamp burning for a hundred years. Rust hates that light. Last night the border posts went quiet.' },
   { name: 'The Cold Road', text: 'The Ram is scrap, but it was only a door-knocker. A bigger column is coming up the cold road, and it is laying eggs as it goes.' },
   { name: 'The Lost City', text: 'The Rust took the old city first. There is a storm over it that never moves, and something with horns is standing in the middle.' },
   { name: 'Into the Foundry', text: 'Every one of them comes out of the Foundry. So that is where the garrison is going. Bring matches.' },
+  { part: 1, name: 'The Rattling Line', text: 'Six quiet weeks. Then the signalman at the crossing hears something walking about under his tracks. Rust is red. What he found on his boots is green.' },
+  { name: 'Down the Shaft', text: 'The Lamp burns oil from the old mine, and the oil has stopped coming. Somebody has to go down and ask why.' },
+  { name: 'The Copper Court', text: 'Under the mine there is a palace, all of it copper, all of it green. The Queen in it says the Lamp was hers first.' },
 ];
+const PART1 = 12; // missions in the first campaign
 const MISSIONS = [
   { c: 0, map: 0, name: 'First light', waves: 12, from: 0, di: 0, cash: 900, say: 'Sergeant Dot reporting. They are small, but they eat metal, and we are made of tin. Riflemen by the road, please.', win: 'Parade ground secured. One of them had a map on it. Our map.' },
   { c: 0, map: 1, name: 'The orchard', waves: 14, from: 5, di: 0, cash: 1600, mods: ['drill'], say: 'Their road crosses itself here. A good gun by the crossing gets two goes at them.', win: 'Orchard held. The apples are fine, thank you for asking.' },
   { c: 0, map: 2, name: 'Something heavy', waves: 14, from: 11, di: 0, cash: 2900, boss: 'ram', hp: 850, say: 'The ground is shaking. There is a Ram coming through the pass. It charges, so do not leave gaps at the end.', win: 'That was a Ram. Was. The road north is open.' },
   { c: 1, map: 3, name: 'Along the water', waves: 14, from: 14, di: 1, cash: 4200, say: 'They follow the canal, because water made them. Hold the bank.', win: 'Not one got past the lock. The ducks saluted.' },
   { c: 1, map: 8, name: 'Lights out', waves: 14, from: 18, di: 1, cash: 5800, mods: ['fog'], say: 'Fog in the harbour, and half of them are painted black. Keep something about that can spot Sneaks.', win: 'Harbour clear. We found shells on the dock. Empty ones. Big ones.' },
-  { c: 1, map: 4, name: 'The nest', waves: 15, from: 22, di: 1, cash: 7800, boss: 'brood', hp: 3300, say: 'Mother Brood is up on the ridge. She lays Skitters while she walks. Shoot her, but watch her feet.', win: 'No more eggs from her. Doctor Tonic has asked for the biggest shell as a bath.' },
-  { c: 2, map: 9, name: 'Broken street', waves: 15, from: 26, di: 0, cash: 13000, mods: ['armour'], say: 'Our tanks can get in here, just about. Mind the shop windows. There are none left, but mind them.', win: 'Street by street. That was one street.' },
-  { c: 2, map: 5, name: 'Two doors', waves: 15, from: 30, di: 0, cash: 17000, say: 'Two ways into the bunker, and they know both. They meet in the middle. So should we.', win: 'Bunker cleared. The radio works. It only plays thunder.' },
-  { c: 2, map: 10, name: 'Stormhorn', waves: 16, from: 33, di: 0, cash: 22000, boss: 'volt', hp: 7500, say: 'There he is. Stormhorn knocks units out with lightning. Tap them to wake them up. Lightning does nothing to him, obviously.', win: 'The sky is clearing. First time in years. I can see chimneys.' },
-  { c: 3, map: 6, name: 'Take the roof', waves: 16, from: 36, di: 0, cash: 31000, mods: ['wings'], say: 'We need this roof to fly from. They need it so that we do not.', win: 'Airbase is ours. The Foundry is under that red cloud.' },
-  { c: 3, map: 11, name: 'Cinder Gorge', waves: 17, from: 41, di: 0, cash: 56000, mods: ['rush'], say: 'Two Lamps here, one down each fork, and they are in a hurry. Do not put it all on one side.', win: 'Both Lamps lit. You can see them from the gates.' },
-  { c: 3, map: 7, name: 'General Corrosion', waves: 18, from: 45, di: 0, cash: 56000, boss: 'king', hp: 18000, say: 'This is it. General Corrosion himself. He charges, he spits rust, he brings friends. We bring everything.', win: 'It is quiet. Somebody has put the kettle on the last furnace. The Lamp is still lit. Well done, everyone. Stand easy.' },
+  { c: 1, map: 4, name: 'The nest', waves: 15, from: 22, di: 1, cash: 10000, boss: 'brood', hp: 1700, say: 'Mother Brood is up on the ridge. She lays Skitters while she walks. Shoot her, but watch her feet.', win: 'No more eggs from her. Doctor Tonic has asked for the biggest shell as a bath.' },
+  { c: 2, map: 9, name: 'Broken street', waves: 15, from: 26, di: 0, cash: 18000, mods: ['armour'], say: 'Our tanks can get in here, just about. Mind the shop windows. There are none left, but mind them.', win: 'Street by street. That was one street.' },
+  { c: 2, map: 5, name: 'Two doors', waves: 15, from: 30, di: 0, cash: 20500, say: 'Two ways into the bunker, and they know both. They meet in the middle. So should we.', win: 'Bunker cleared. The radio works. It only plays thunder.' },
+  { c: 2, map: 10, name: 'Stormhorn', waves: 16, from: 33, di: 0, cash: 27000, boss: 'volt', hp: 4600, say: 'There he is. Stormhorn knocks units out with lightning. Tap them to wake them up. Lightning does nothing to him, obviously.', win: 'The sky is clearing. First time in years. I can see chimneys.' },
+  { c: 3, map: 6, name: 'Take the roof', waves: 16, from: 36, di: 0, cash: 37000, mods: ['wings'], say: 'We need this roof to fly from. They need it so that we do not.', win: 'Airbase is ours. The Foundry is under that red cloud.' },
+  { c: 3, map: 11, name: 'Cinder Gorge', waves: 17, from: 40, di: 0, cash: 66000, mods: ['rush'], say: 'Two Lamps here, one down each fork, and they are in a hurry. Do not put it all on one side.', win: 'Both Lamps lit. You can see them from the gates.' },
+  { c: 3, map: 7, name: 'General Corrosion', waves: 18, from: 45, di: 0, cash: 72000, boss: 'king', hp: 9500, say: 'This is it. General Corrosion himself. He charges, he spits rust, he brings friends. We bring everything.', win: 'It is quiet. Somebody has put the kettle on the last furnace. The Lamp is still lit. Well done, everyone. Stand easy.' },
+  { c: 4, map: 13, name: 'The crossing', waves: 14, from: 20, di: 0, cash: 7000, add: { 1: 'digger 3 2 1', 4: 'digger 6 1.4 3', 7: 'digger 10 1 2', 10: 'fizzer 8 1 4', 13: 'digger 16 .8 3' }, say: 'These ones dig. They go under your guns and come up behind. Cover the whole road, and mind the trains.', win: 'Crossing held. The 4.15 was only six beetles late.' },
+  { c: 4, map: 12, name: 'Mind the gap', waves: 14, from: 25, di: 0, cash: 11000, add: { 2: 'fizzer 6 1.2 2', 5: 'fizzer 14 .7 3', 9: 'warden 3 2 2', 12: 'fizzer 24 .5 2' }, say: 'Two bridges, and we have the handles. Tap a bridge to open it. Whoever is on it at the time gets a bath.', win: 'They cannot swim. We did wonder.' },
+  { c: 4, map: 14, name: 'The Auger', waves: 15, from: 29, di: 0, cash: 21000, boss: 'auger', hp: 3400, add: { 3: 'digger 12 1 2', 8: 'warden 4 2 3', 11: 'digger 24 .6 2' }, say: 'The biggest digger of the lot is under the powder works. Tap a barrel when it comes up beside one. Then cover your ears.', win: 'The Auger is a corkscrew now. The cook has asked for it.' },
+  { c: 5, map: 15, name: 'Lamps on hats', waves: 15, from: 33, di: 0, cash: 31000, mods: ['fog'], add: { 2: 'warden 3 2 1', 6: 'digger 20 .7 2', 10: 'warden 8 1.4 2' }, say: 'It is dark, it is damp, and the wagons still run by themselves. Stay off the rails.', win: 'First gallery clear. The canary has been promoted.' },
+  { c: 5, map: 4, name: 'Cold air', waves: 15, from: 37, di: 0, cash: 38000, mods: ['drill'], add: { 3: 'fizzer 30 .4 2', 7: 'digger 30 .5 2', 11: 'warden 12 1 2' }, say: 'Something flies out of the air shaft up here every night. We hold the ridge until it does.', win: 'We saw it. It has wings like a burnt curtain, and it saw us too.' },
+  { c: 5, map: 6, name: 'Ash Moth', waves: 16, from: 40, di: 0, cash: 52000, boss: 'moth', hp: 8000, mods: ['wings'], add: { 4: 'hornet 40 .3 2', 9: 'warden 12 1 2' }, say: 'She flies, so mines, mortars and flames will not touch her. Rifles, snipers, rockets and aircraft will. And she comes to light, so she is coming here.', win: 'She went for the Lamp and got the searchlight. Oil is running again.' },
+  { c: 6, map: 8, name: 'Green water', waves: 16, from: 43, di: 0, cash: 58000, mods: ['lean'], add: { 2: 'digger 40 .4 2', 6: 'warden 14 1 2', 12: 'fizzer 60 .25 2' }, say: 'The harbour has gone green overnight. Supplies are stuck on the wrong side of it. Make do.', win: 'Harbour open. The ducks are filing a complaint.' },
+  { c: 6, map: 15, name: 'The long gallery', waves: 17, from: 46, di: 0, cash: 72000, mods: ['powder'], add: { 3: 'digger 50 .3 2', 8: 'warden 20 .8 2', 13: 'fizzer 80 .2 2' }, say: 'The last gallery before the palace. We carried down the good powder for this one.', win: 'There is a door at the end, forty feet high. Somebody has polished the handle.' },
+  { c: 6, map: 16, name: 'Queen Verdigris', waves: 18, from: 48, di: 0, cash: 86000, boss: 'queen', hp: 14000, add: { 5: 'digger 60 .3 2', 10: 'warden 24 .7 2', 14: 'fizzer 90 .2 2' }, say: 'The Queen herself. Her guards shield whoever walks beside them, so break the guards first. Bridges, barrels, everything. For the Lamp.', win: 'The Queen has agreed to a scrubbing. There is a second lamp down here, and it is lit now too. Home, everyone.' },
 ];
+// what a mission needs to start
+const missionX = i => { const m = MISSIONS[i]; return { camp: i, mods: m.mods, plan: { waves: m.waves, from: m.from, boss: m.boss, hp: m.hp, cash: m.cash, add: m.add } } };
 
 // Defences. Each has a base and three upgrade paths of five steps, written "name|what it does|cost|changes".
 // One path can go to step 5, a second stops at step 2, and the third stays shut.
@@ -164,7 +196,12 @@ const TOWERS = {
 };
 const HEROES = ['dot', 'fuse', 'tonic', 'cog', 'swift'];
 // Every sniper is a different cat. Their colours are in models.js, in the same order.
-const CATS = ['Mangle', 'Socks', 'Snowball', 'Smoky', 'Patches', 'Biscuit', 'Cocoa', 'Bubblegum', 'Lavender', 'Minty'];
+const CATS = ['Mangle', 'Socks', 'Snowball', 'Smoky', 'Patches', 'Biscuit', 'Cocoa', 'Bubblegum', 'Lavender', 'Minty', 'Midnight', 'Domino', 'Cloud', 'Tiger', 'Cherry', 'Copper', 'Galaxy', 'Goldie'];
+// What cats can wear. The first of each is nothing at all.
+const HATS = ['Cap', 'Party hat', 'Wizard hat', 'Sailor cap', 'Top hat', 'Flower', 'Pirate hat', 'Chef hat', 'Headphones', 'Halo', 'Fried egg'];
+const FITS = ['Nothing', 'Scarf', 'Cape', 'Bow tie', 'Star jumper', 'Life ring', 'Butterfly wings', 'Medal', 'Backpack'];
+const FREECATS = 10; // coats everybody has from the start
+const PRIZES = [...CATS.slice(FREECATS).map((_, i) => 'c' + (i + FREECATS)), ...HATS.slice(1).map((_, i) => 'h' + (i + 1)), ...FITS.slice(1).map((_, i) => 'f' + (i + 1))];
 const UNITS = ['rifle', 'nest', 'flame', 'foam', 'mortar', 'sniper', 'tank', 'mine', 'tesla', 'plane', 'heli', 'depot', 'rocket', 'radio'];
 for (const k of UNITS) TOWERS[k].up = TOWERS[k].up.map(p => p.map(u => { const [name, does, cost, eff] = u.split('|'); return { name, does, cost: +cost, eff } }));
 // What a hero learns at each level, to 20.
@@ -191,6 +228,9 @@ const FOES = {
   stag: { name: 'Stag', hp: 4, sp: 1.35, in: ['mudback', 'sparkbug'], size: .36, note: 'Big jaws, thick shell. Takes four hits.' },
   hornet: { name: 'Hornet', hp: 3, sp: 1.05, size: .3, fly: 1, pay: 3, note: 'Air force. Flies straight at the Lamp, over most ground weapons.' },
   mender: { name: 'Mender', hp: 6, sp: 1, in: ['hopper'], size: .32, heal: 1, pay: 3, note: 'Field medic. Puts new shells on those around it.' },
+  fizzer: { name: 'Fizzer', hp: 5, sp: 1.3, in: ['weevil'], size: .33, gas: 1, pay: 3, note: 'Full of gas. It goes off when it breaks and stuns units right beside it, so shoot it from further away.' },
+  digger: { name: 'Digger', hp: 8, sp: 1.05, in: ['stag'], size: .37, dig: 1, pay: 3, note: 'Goes under the road and comes up further on. Only mines and artillery reach it down there.' },
+  warden: { name: 'Warden', hp: 16, sp: .95, in: ['stag'], size: .42, ward: 1, pay: 4, note: 'Holds a copper shield over the others. Shots at anything small beside it do half the damage. Break it first.' },
   goliath: { name: 'Goliath', hp: 12, sp: 1.5, in: ['stag', 'stag'], size: .4, note: 'Tough, quick, and there are two Stags inside.' },
   buggy: { name: 'Scrap buggy', hp: 170, sp: .85, in: ['goliath', 'goliath', 'goliath'], size: .58, big: 1, note: 'Bolted together out of things they ate. Carries three Goliaths.' },
   crusher: { name: 'Crusher', hp: 700, sp: .52, in: ['buggy', 'buggy', 'buggy'], size: .72, big: 1, note: 'A tank with a roller on the front. Three Buggies inside.' },
@@ -198,12 +238,16 @@ const FOES = {
   ram: { name: 'The Ram', hp: 1, sp: .36, size: .85, big: 1, boss: .9, charge: 1, pay: 200, note: 'Boss. Puts its head down and charges every few seconds.' },
   brood: { name: 'Mother Brood', hp: 1, sp: .32, size: .92, big: 1, boss: .9, lays: 'skitter', pay: 250, note: 'Boss. Drops Skitters behind her as she walks.' },
   volt: { name: 'Stormhorn', hp: 1, sp: .34, size: .9, big: 1, boss: .95, live: 1, tangle: 1, pay: 300, note: 'Boss. Its lightning knocks units out: tap one to wake it. Lightning cannot hurt it.' },
+  auger: { name: 'The Auger', hp: 1, sp: .33, size: .9, big: 1, boss: .9, dig: 1, lays: 'digger', pay: 300, note: 'Boss. Dives under the road and comes up past your guns. Spread out, and save the artillery for when it is down.' },
+  moth: { name: 'Ash Moth', hp: 1, sp: .15, size: .95, big: 1, boss: .8, fly: 1, lays: 'hornet', pay: 300, note: 'Boss. Flies the short way to the Lamp and brings Hornets. Only what can hit aircraft can hit her.' },
+  queen: { name: 'Queen Verdigris', hp: 1, sp: .32, size: 1, big: 1, boss: 1, tangle: 1, ward: 1, lays: 'warden', pay: 400, note: 'The boss below. Calls Wardens, shields the small ones and turns units green until you tap them.' },
   king: { name: 'General Corrosion', hp: 1, sp: .33, size: 1, big: 1, boss: 1, tangle: 1, charge: 1, lays: 'stag', pay: 400, note: 'The last boss. Spits rust over units, charges when hurt, and brings Stags.' },
 };
 const WRAP = { grub: 'tick', tick: 'weevil', weevil: 'hopper', hopper: 'skitter' }, CHAIN = ['grub', 'tick', 'weevil', 'hopper', 'skitter'];
 const LAYERS = {}; for (const k in FOES) LAYERS[k] = FOES[k].hp + (FOES[k].in || []).reduce((a, i) => a + LAYERS[i], 0); for (const k in FOES) if (FOES[k].boss) LAYERS[k] = 9999;
 
 // Waves: "kind count gap start", separated by commas. ^ marks Sneaks (camouflaged), + marks Moulters, which grow their shells back.
+function readWave(w) { return w.split(',').map(g => { const [k, n, gap, at] = g.split(' '); return { k: k.replace(/[\^+]/g, ''), sneak: k.includes('^'), darn: k.includes('+'), n: +n, gap: +gap, at: +at } }) }
 const WAVES = `grub 14 .9 0|grub 24 .6 0|grub 18 .6 0,tick 6 .8 5|tick 16 .6 0,grub 14 .4 4|weevil 6 1 0,tick 18 .5 2|weevil 14 .7 0,grub 20 .3 4|hornet 5 1.1 0,tick 20 .4 1|hopper 6 .9 0,weevil 14 .5 2|weevil 28 .4 0|hopper 16 .6 0,hornet 7 .8 3
 skitter 5 .9 0,weevil 20 .4 2|^weevil 10 .7 0,hopper 12 .5 3|skitter 12 .6 0,tick 40 .2 1|ironback 2 2 0,hopper 18 .5 2|mudback 6 .9 0,skitter 10 .5 4|sparkbug 6 .9 0,hopper 22 .35 2|+weevil 14 .7 0,skitter 18 .45 2|ironback 6 1.2 0,hornet 12 .6 3|mudback 12 .6 0,+hopper 14 .5 3|^skitter 14 .5 0,skitter 20 .3 5
 stag 4 1.4 0,mudback 12 .5 2|ironback 12 .8 0,sparkbug 12 .6 4|skitter 60 .18 0|^sparkbug 8 .8 0,mender 4 1.8 0,hopper 40 .2 2|stag 14 .7 0,^+hopper 14 .4 3|mudback 28 .35 0,ironback 10 .8 3|goliath 3 2 0,stag 10 .7 2|^ironback 9 1 0,skitter 46 .18 2|stag 24 .5 0,mender 6 1.2 2|buggy 1 1 0,goliath 5 1.2 4
@@ -211,23 +255,34 @@ goliath 9 .9 0,+skitter 30 .3 3|stag 36 .35 0,hornet 30 .3 4|^goliath 6 1.2 0,mu
 buggy 6 2.5 0,stag 40 .3 3|goliath 44 .35 0,hornet 50 .18 3|^goliath 20 .6 0,buggy 4 3 3|ironback 80 .17 0,buggy 6 2 4|crusher 1 1 0,buggy 5 3 4|goliath 70 .25 0|buggy 12 1.5 0|crusher 2 9 0,^goliath 24 .5 3|buggy 10 1.4 0,stag 100 .12 2|crusher 3 8 0,buggy 6 2.5 3
 +goliath 24 .5 0,^ironback 40 .3 3|buggy 14 1.4 0|crusher 4 6 0,stag 60 .2 3|goliath 90 .2 0,mender 12 .8 0|crusher 5 5 0,buggy 8 2 3|^goliath 50 .3 0,crusher 3 6 6|buggy 24 .9 0|crusher 7 4 0,+goliath 30 .4 2|goliath 120 .15 0,hornet 90 .1 3|crawler 1 1 0,crusher 3 6 6
 buggy 30 .8 0,^goliath 40 .3 4|crusher 9 3.4 0|ironback 150 .1 0,crusher 5 4 5|crawler 1 1 0,buggy 20 1 5|+goliath 100 .2 0,crusher 6 4 4|crusher 12 2.8 0|crawler 2 12 0,^goliath 60 .25 4|buggy 50 .5 0,crusher 6 4 6|goliath 200 .1 0|crawler 3 10 0,crusher 6 4 5
-crusher 18 2.2 0|crawler 3 9 0,buggy 40 .6 4|^goliath 150 .14 0,crawler 2 9 5|crusher 24 1.8 0|crawler 5 7 0|buggy 90 .35 0,crawler 3 8 4|crawler 6 6 0,crusher 10 3 4|goliath 300 .08 0,crusher 16 2 3|crawler 8 5 0|crawler 8 4.5 0,crusher 16 2 5`.split(/[|\n]/).map(w => w.split(',').map(g => { const [k, n, gap, at] = g.split(' '); return { k: k.replace(/[\^+]/g, ''), sneak: k.includes('^'), darn: k.includes('+'), n: +n, gap: +gap, at: +at } }));
-const BOSSES = ['ram', 'brood', 'volt', 'king'];
+crusher 18 2.2 0|crawler 3 9 0,buggy 40 .6 4|^goliath 150 .14 0,crawler 2 9 5|crusher 24 1.8 0|crawler 5 7 0|buggy 90 .35 0,crawler 3 8 4|crawler 6 6 0,crusher 10 3 4|goliath 300 .08 0,crusher 16 2 3|crawler 8 5 0|crawler 8 4.5 0,crusher 16 2 5`.split(/[|\n]/).map(readWave);
+// a few of the later kinds, mixed into the waves above
+for (const [n, s] of Object.entries({ 26: 'digger 3 2 2', 29: 'fizzer 6 1.2 2', 32: 'digger 6 1.4 2', 35: 'warden 2 3 2', 38: 'fizzer 10 .8 4', 42: 'digger 14 .8 3', 46: 'warden 4 2 2', 52: 'digger 20 .6 3', 57: 'warden 8 1.4 3', 64: 'fizzer 40 .3 3', 71: 'digger 50 .4 3', 76: 'warden 20 .8 3' })) WAVES[n - 1].push(...readWave(s));
+const BOSSES = ['ram', 'brood', 'volt', 'king', 'auger', 'moth', 'queen'];
 // plan (missions, daily): { from, boss }. The boss comes with a wave from a little earlier.
 function makeWave(n, total, boss = 'king', plan) {
+  if (plan && plan.list) return readWave(plan.list[Math.min(n, plan.list.length) - 1]); // lessons bring their own
+  const g = baseWave(n, total, boss, plan), more = plan && plan.add && plan.add[n]; return more ? [...g, ...readWave(more)] : g;
+}
+function baseWave(n, total, boss, plan) {
   const at = n + (plan ? plan.from - Math.round(Math.max(0, 5 - n) * plan.from / 11) : 0), // missions start gently
      lead = plan ? plan.boss : boss;
   if (n === total && lead) return [{ k: lead, n: 1, gap: 1, at: 5 }, ...WAVES[Math.min(at - 4 - (at > 70 ? 6 : 0), WAVES.length - 1)]];
   if (at <= WAVES.length) return WAVES[at - 1];
   const m = at - WAVES.length, g = [{ k: 'crawler', n: 6 + m * 2, gap: 5 / (1 + m * .15), at: 0 }, { k: 'crusher', n: 10 + m * 3, gap: 2, at: 2 }, { k: 'goliath', n: 60 + m * 8, gap: .2, at: 3, sneak: m % 2 === 0, darn: m % 3 === 0 }];
-  if (m % 5 === 0) g.push({ k: BOSSES[(m / 5 - 1) % 4], n: 1 + (m / 20 | 0), gap: 9, at: 6 });
+  if (m % 5 === 0) g.push({ k: BOSSES[(m / 5 - 1) % 7], n: 1 + (m / 20 | 0), gap: 9, at: 6 });
   return g;
 }
 
 // Maps nobody has seen before, made from a number. The same number always makes the same map.
 const seeded = s => { s = (s >>> 0) % 2147483646 + 1; return () => { s = s * 16807 % 2147483647; return (s - 1) / 2147483646 } };
-const GEN_LOOK = { yard: ['crates', 'hut', 'barrel', 'sandbags'], grass: ['tree', 'bush', 'rock', 'tree'], desert: ['cactus', 'rock', 'wreck', 'hedgehog'], snow: ['pine', 'pine', 'rock', 'hedgehog'], city: ['ruin', 'wreck', 'lamp', 'sandbags'], jungle: ['palm', 'fern', 'rock', 'palm'], bunker: ['crates', 'barrel', 'boiler', 'crates'], foundry: ['ingots', 'boiler', 'barrel', 'hedgehog'] };
+const GEN_LOOK = { yard: ['crates', 'hut', 'barrel', 'sandbags'], grass: ['tree', 'bush', 'rock', 'tree'], desert: ['cactus', 'rock', 'wreck', 'hedgehog'], snow: ['pine', 'pine', 'rock', 'hedgehog'], city: ['ruin', 'wreck', 'lamp', 'sandbags'], jungle: ['palm', 'fern', 'rock', 'palm'], bunker: ['crates', 'barrel', 'boiler', 'crates'], foundry: ['ingots', 'boiler', 'barrel', 'hedgehog'], deep: ['crystal', 'rock', 'lamp', 'crystal'], copper: ['pillar', 'crystal', 'pillar', 'rock'] };
 const GEN_A = ['Copper', 'Lonely', 'Whistling', 'Salt', 'Crooked', 'Empty', 'Tin', 'Windy', 'Broken', 'Silent', 'Upper', 'Lower', 'Old', 'Burnt'], GEN_B = ['Hill', 'Cross', 'Junction', 'Hollow', 'Post', 'Gate', 'Bend', 'Yard', 'Ridge', 'Corner', 'Field', 'Mill'];
+const offRoad = (pts, x, y) => Math.min(...pts.slice(1).map((q, i) => { const a = pts[i], dx = q[0] - a[0], dy = q[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) }));
+function strew(r, pts, theme, keep = () => true) { // scenery, mostly round the edge and never on the road
+  const props = []; for (let i = 0; i < 300 && props.length < 8; i++) { const x = +(r() * 13).toFixed(1), y = +(r() * 8.4 - .2).toFixed(1), edge = x < .8 || x > 12.2 || y < .4 || y > 7.6; if ((edge || r() < .12) && offRoad(pts, x, y) > .95 && keep(x, y) && props.every(q => Math.hypot(q[1] - x, q[2] - y) > 1.4)) props.push([GEN_LOOK[theme][r() * GEN_LOOK[theme].length | 0], x, y]) }
+  return props;
+}
 function randomMap(seed) {
   const r = seeded(seed), pick = a => a[r() * a.length | 0], X = [1, 3.4, 5.8, 8.2, 10.6, 12.6], Y = [.7, 3, 5.2, 7.4], theme = pick(Object.keys(GEN_LOOK)); let way;
   for (let go = 0; go < 4000 && !way; go++) { // a wander over a coarse grid that never crosses itself
@@ -235,26 +290,56 @@ function randomMap(seed) {
     while (w.length < want) { const o = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < 6 && b < 4 && !seen.has(a + ',' + b)); if (!o.length) break; [x, y] = pick(o); seen.add(x + ',' + y); w.push([x, y]) }
     if (w.length === want && x > 1) { const run = w.reduce((n, p, i) => i > 1 && (p[0] - w[i - 1][0] !== w[i - 1][0] - w[i - 2][0] || p[1] - w[i - 1][1] !== w[i - 1][1] - w[i - 2][1]) ? n + 1 : n, 0); if (run >= 5) way = w }
   }
-  const p = way.map(([a, b]) => [X[a], Y[b]]), pts = [[-1, p[0][1]], ...p].filter((q, i, a) => !(i && i < a.length - 1 && (a[i - 1][0] === q[0]) === (q[0] === a[i + 1][0]) && (a[i - 1][1] === q[1]) === (q[1] === a[i + 1][1]))), props = [];
-  const far = (x, y) => p.every((q, i) => { const a = i ? p[i - 1] : [-1, q[1]], dx = q[0] - a[0], dy = q[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) > .95 });
-  for (let i = 0; i < 300 && props.length < 8; i++) { const x = +(r() * 13).toFixed(1), y = +(r() * 8.4 - .2).toFixed(1), edge = x < .8 || x > 12.2 || y < .4 || y > 7.6; if ((edge || r() < .12) && far(x, y) && props.every(q => Math.hypot(q[1] - x, q[2] - y) > 1.4)) props.push([pick(GEN_LOOK[theme]), x, y]) }
-  return { name: pick(GEN_A) + ' ' + pick(GEN_B), theme, level: 'Unknown', bend: .5 + r() * .7, boss: pick(BOSSES), paths: [pts], props, seed };
+  const p = way.map(([a, b]) => [X[a], Y[b]]), pts = [[-1, p[0][1]], ...p].filter((q, i, a) => !(i && i < a.length - 1 && (a[i - 1][0] === q[0]) === (q[0] === a[i + 1][0]) && (a[i - 1][1] === q[1]) === (q[1] === a[i + 1][1]))), props = strew(r, pts, theme);
+  return { name: pick(GEN_A) + ' ' + pick(GEN_B), theme, level: 'Unknown', bend: .5 + r() * .7, boss: pick(BOSSES), paths: [pts], props, seed, kegs: 2 };
+}
+// Maps drawn by a player. The whole map is a short code: look, boss, surprises, scenery number, the row it starts on, then
+// one letter for each straight piece (which way, and how long), a check letter, and the name after a dash.
+const A32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', OWN_LOOKS = Object.keys(GEN_LOOK), WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]], tally = s => A32[[...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 1021, 7) % 32];
+const mapName = s => String(s ?? '').replace(/[^\p{L}\p{N} .']/gu, '').trim().slice(0, 18);
+function roadFault(cells) { // what is wrong with a road, or nothing
+  const at = new Set(cells.map(c => c + '')); if (!cells.length || cells[0][0] !== 0) return 'Start the road on the left edge.'; if (at.size < cells.length) return 'The road cannot cross itself.';
+  for (let i = 0; i < cells.length; i++) { const [x, y] = cells[i]; if (x < 0 || y < 0 || x > 13 || y > 8 || x % 1 || y % 1) return 'The road has to stay on the field.'; for (const [a, b] of WAYS) { const j = cells.findIndex(c => c[0] === x + a && c[1] === y + b); if (j >= 0 && Math.abs(i - j) > 1) return 'Leave a gap between two bits of road.' } if (i && Math.abs(x - cells[i - 1][0]) + Math.abs(y - cells[i - 1][1]) !== 1) return 'The road has a hole in it.' }
+  return cells.length < 14 ? 'Make the road a bit longer.' : '';
+}
+function packMap(m) { // { look, boss, kegs, train, seed, cells, name }
+  let s = A32[m.look] + A32[m.boss] + A32[(m.kegs ? 1 : 0) + (m.train ? 2 : 0)] + A32[m.seed >> 5 & 31] + A32[m.seed & 31] + A32[m.cells[0][1]];
+  for (let i = 1; i < m.cells.length;) { const w = (a, b) => WAYS.findIndex(q => q[0] === b[0] - a[0] && q[1] === b[1] - a[1]), d = w(m.cells[i - 1], m.cells[i]); let n = 1; while (n < 8 && i + n < m.cells.length && w(m.cells[i + n - 1], m.cells[i + n]) === d) n++; s += A32[d * 8 + n - 1]; i += n }
+  return s + tally(s) + '-' + mapName(m.name).replace(/ /g, '_');
+}
+function unpackMap(code) { // gives nothing back if the code is not a good one
+  const [raw, ...rest] = String(code ?? '').trim().split('-'), s = raw.toUpperCase().replace(/[^A-Z0-9]/g, ''), v = [...s].map(c => A32.indexOf(c)); if (s.length < 9 || s.length > 90 || v.includes(-1) || tally(s.slice(0, -1)) !== s[s.length - 1]) return null;
+  const [look, boss, bits, a, b, y] = v; if (!OWN_LOOKS[look] || !BOSSES[boss] || y > 8) return null; const cells = [[0, y]]; for (const q of v.slice(6, -1)) for (let i = 0, [dx, dy] = WAYS[q >> 3]; i <= (q & 7); i++) { const c = cells[cells.length - 1]; cells.push([c[0] + dx, c[1] + dy]) }
+  return roadFault(cells) ? null : { look, boss, kegs: bits & 1, train: bits >> 1 & 1, seed: a * 32 + b, cells, name: mapName(rest.join('-').replace(/_/g, ' ')) || 'Somewhere' };
+}
+function ownMap(code) {
+  const m = unpackMap(code); if (!m) return null; const theme = OWN_LOOKS[m.look], c = m.cells, pts = [[-1, c[0][1]], ...c].filter((q, i, a) => !i || i === a.length - 1 || (q[0] - a[i - 1][0]) * (a[i + 1][1] - q[1]) !== (q[1] - a[i - 1][1]) * (a[i + 1][0] - q[0])), r = seeded(m.seed * 97 + 5);
+  let train = null; if (m.train) { const end = c[c.length - 1], ok = []; for (let x = 1; x < 13; x++) if (Math.abs(x - end[0]) > 1 && c.some(q => q[0] === x) && !c.some((q, i) => i && q[0] === x && c[i - 1][0] === x)) ok.push(x); if (ok.length) train = { at: ok[r() * ok.length | 0] } }
+  return { name: m.name, theme, level: 'Home made', bend: .7, boss: BOSSES[m.boss], paths: [pts], props: strew(r, pts, theme, x => !train || Math.abs(x - train.at) > 1), seed: tally(code) + raw(code), kegs: m.kegs ? 4 : 0, train };
+}
+const raw = code => String(code).split('-')[0];
+// Where the powder barrels stand: beside the road, spread out along it
+function kegSpots(map) {
+  const out = [], r = seeded(map.name.length * 131 + (map.kegs || 0)), ends = map.paths.map(p => p[p.length - 1]), off = (x, y) => Math.min(...map.paths.map(p => offRoad(p, x, y)));
+  for (let i = 0; i < 3000 && out.length < (map.kegs || 0); i++) { const x = +(.4 + r() * 12.2).toFixed(1), y = +((map.wet || 0) + .1 + r() * (7.8 - (map.wet || 0))).toFixed(1), d = off(x, y); if (d > .74 && d < .92 && ends.every(e => Math.hypot(e[0] - x, e[1] - y) > 2) && map.props.every(p => Math.hypot(p[1] - x, p[2] - y) > .8) && out.every(q => Math.hypot(q[0] - x, q[1] - y) > (i < 1500 ? 3 : 1.6)) && !(map.train && Math.abs(x - map.train.at) < 1) && !(map.cut && Math.abs(x - map.cut.at) < 1.2)) out.push([x, y]) }
+  return out;
 }
 // Today's battle: a new map, two twists and a boss. Everybody gets the same one.
 const dayNo = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 function dailyPlan(day) {
   const r = seeded(day * 7919 + 13), keys = Object.keys(MODS), a = keys[r() * keys.length | 0]; let b; do b = keys[r() * keys.length | 0]; while (b === a);
-  return { gen: 100000 + day * 31, mods: [a, b], plan: { from: 6 + (r() * 6 | 0), boss: BOSSES[r() * 4 | 0], hp: 3000, waves: 25, cash: 2600 }, daily: day };
+  return { gen: 100000 + day * 31, mods: [a, b], plan: { from: 6 + (r() * 6 | 0), boss: BOSSES[r() * 7 | 0], hp: 3000, waves: 25, cash: 2600 }, daily: day };
 }
 // Medals for doing particular things. n: how many it takes.
 const MEDALS = [
   { id: 'pops', name: 'Shell collector', does: 'Break 10,000 shells', n: 10000 }, { id: 'pops2', name: 'Scrap merchant', does: 'Break 250,000 shells', n: 250000 },
-  { id: 'boss', name: 'Giant killer', does: 'Beat 5 bosses', n: 5 }, { id: 'boss2', name: 'Boss of bosses', does: 'Beat all four kinds of boss', n: 4 },
+  { id: 'boss', name: 'Giant killer', does: 'Beat 5 bosses', n: 5 }, { id: 'boss2', name: 'Boss of bosses', does: 'Beat all seven kinds of boss', n: 7 },
   { id: 'five', name: 'Top of the tree', does: 'Take a unit to step 5', n: 1 }, { id: 'five2', name: 'Full museum', does: 'Buy 15 different step 5 upgrades', n: 15 },
   { id: 'heroes', name: 'Good company', does: 'Win with every hero', n: 5 }, { id: 'clean', name: 'Not a scratch', does: 'Win 5 battles without losing a life', n: 5 },
-  { id: 'daily', name: 'Regular', does: 'Win 7 daily battles', n: 7 }, { id: 'camp', name: 'Stand easy', does: 'Finish the campaign', n: 12 },
+  { id: 'daily', name: 'Regular', does: 'Win 7 daily battles', n: 7 }, { id: 'camp', name: 'Stand easy', does: 'Finish the first campaign', n: 12 }, { id: 'camp2', name: 'Bottom of the mine', does: 'Finish the second campaign', n: 9 },
   { id: 'deep', name: 'Night shift', does: 'Reach wave 100 in an endless battle', n: 100 }, { id: 'duo', name: 'Two is a crowd', does: 'Win a battle with a friend', n: 1 },
   { id: 'hard', name: 'Hard as nails', does: 'Win 3 maps on Hard', n: 3 }, { id: 'abil', name: 'Button pusher', does: 'Use 200 abilities', n: 200 },
+  { id: 'school', name: 'Top of the class', does: 'Finish every lesson', n: 5 }, { id: 'cats', name: 'Cat person', does: 'Collect 20 things for the cats', n: 20 },
 ];
 
 // Lasting upgrades, bought with stars.
@@ -270,3 +355,18 @@ const PERKS = [
 ];
 const RANK_XP = [0, 0, 250, 700, 1400, 2400, 3800, 5600, 8000, 11000, 15000, 20000, 26000, 34000, 44000, 56000, 70000, 90000];
 const RANKS = ['', 'Recruit', 'Private', 'Lance Corporal', 'Corporal', 'Sergeant', 'Staff Sergeant', 'Sergeant Major', 'Lieutenant', 'Captain', 'Major', 'Lieutenant Colonel', 'Colonel', 'Brigadier', 'Major General', 'Lieutenant General', 'General', 'Field Marshal'];
+
+// Short lessons. units: already on the field. steps: what Dot says, what to light up, and what has to happen before the next one.
+// done gets the battle and what the player has open: { hold, sel, aim }.
+const LESSONS = [
+  { name: 'Placing a soldier', does: 'Where to put him, and why', map: 0, cash: 200, list: ['grub 12 .8 0'], steps: [
+    { say: 'Tap the Rifleman to pick him up.', hi: 'rifle', done: (G, u) => u.hold === 'rifle' || G.tw.length }, { say: 'Now tap beside the road. Inside a bend is best, because he can shoot both ways.', done: G => G.tw.length }, { say: 'Good spot. Press Start wave.', hi: 'go', done: G => G.active }, { say: 'He fires by himself. You can press the button again to speed things up.', done: G => G.over } ] },
+  { name: 'Upgrades', does: 'Three paths, and how to choose', map: 0, cash: 900, units: [['rifle', 8.8, 2.2]], list: ['tick 14 .6 0,weevil 6 .8 4'], steps: [
+    { say: 'This time, do not buy anybody. Tap the soldier you have.', at: 1, done: (G, u) => u.sel }, { say: 'He has three paths. Buy a step on any of them.', hi: 'ups', done: G => G.tw.some(t => t.up.some(n => n > 0)) }, { say: 'One path can go all five steps, a second can go two, and the third shuts. Press See all steps to look before you pay.', hi: 'ups', done: G => G.tw.some(t => t.up.reduce((a, b) => a + b) > 1) }, { say: 'One good soldier is often better than three plain ones. Start the wave.', hi: 'go', done: G => G.over } ] },
+  { name: 'Sneaks', does: 'Finding the ones you cannot shoot', map: 1, cash: 700, units: [['rifle', 8.6, 3.2], ['flame', 5.9, 1.1]], list: ['^tick 10 1 0'], steps: [
+    { say: 'Sneaks are painted like the ground, and most units cannot see them. These two cannot.', wait: 6, done: () => 0 }, { say: 'Heroes always can. Put Sergeant Dot beside the road. That is me.', hi: 'dot', done: G => G.tw.some(t => t.k === 'dot') }, { say: 'A Rifleman can learn to see them too. Look for the upgrade that spots Sneaks. Start when you are ready.', hi: 'go', done: G => G.active }, { say: 'The faint ones are Sneaks. Watch who shoots.', done: G => G.over } ] },
+  { name: 'Armour', does: 'The right tool for each shell', map: 2, cash: 900, units: [['rifle', 3.4, 3], ['rifle', 3.4, 5]], list: ['ironback 7 1.4 0'], steps: [
+    { say: 'Ironbacks are coming. Bullets bounce off steel, so your two Riflemen are no use.', wait: 6, done: () => 0 }, { say: 'Fire works. So do blasts and lightning. Put a Flame trooper by the road.', hi: 'flame', done: G => G.tw.some(t => t.k === 'flame') }, { say: 'The Field guide on the first screen says what works on whom. Start the wave.', hi: 'go', done: G => G.active }, { say: 'Hear the ping? That is a bullet bouncing off. Your Flame trooper does not ping.', done: G => G.over } ] },
+  { name: 'Artillery and abilities', does: 'The big buttons at the bottom', map: 2, cash: 300, units: [['fuse', 3.4, 4, 6], ['rifle', 6.4, 4]], list: ['weevil 40 .22 0,hopper 20 .3 6'], steps: [
+    { say: 'Too many for two of you. Start the wave, and then we cheat.', hi: 'go', done: G => G.active }, { say: 'The round target is Artillery. Tap it, then tap the thick of them.', hi: 'wash', done: G => G.cool.wash > 0 }, { say: 'The arrow blows them all back the way they came. Use it when they are close to the Lamp.', hi: 'spin', done: G => G.cool.spin > 0 }, { say: 'The blue button is an ability. Heroes and unit upgrades bring them. Press it.', hi: 'ability', done: G => G.tw.some(t => Object.values(t.ac).some(c => c > 0)) }, { say: 'They all come back after a while, so do not save them for ever.', done: G => G.over } ] },
+];
