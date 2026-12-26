@@ -39,7 +39,7 @@ export class View {
   w(x, y, h = 0, o = new T.Vector3) { return this.P ? o.set(y - 4, h, x - 6.5) : o.set(x - 6.5, h, y - 4) } // floor square to 3D
   ang(dx, dy) { return this.P ? -Math.atan2(dx, dy) : -Math.atan2(dy, dx) }
   g(k, f) { let q = this.geo.get(k); if (!q) { const d = detail.q; if (k[0] === 't' || k[0] === 'F') detail.q = 1; this.geo.set(k, q = f()); detail.q = d } return q }
-  model(t) { return this.g(`t${t.k}${t.up}${TOWERS[t.k].hero ? t.lvl : ''}`, () => tower(t.k, t.up, t.lvl)) }
+  model(t) { return this.g(`t${t.k}${t.up}${TOWERS[t.k].hero ? t.lvl : t.cat ?? ''}`, () => tower(t.k, t.up, t.lvl, t.cat)) }
 
   /* ---------- the battlefield ---------- */
   setMap(G, P) {

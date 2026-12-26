@@ -86,6 +86,7 @@ function build(G, k, x, y, force) {
   if (G.over || !allowed(G, k) || (G.tokens < cost && !force) || !canBuild(G, x, y, k) || (TOWERS[k].hero && G.tw.some(t => t.k === k))) return null;
   G.tokens -= cost;
   const t = { id: G.id++, n: G.tn = (G.tn || 0) + 1, k, x, y, up: [0, 0, 0], lvl: TOWERS[k].hero ? 1 + (G.perks.dot || 0) : 0, cd: .2, spent: cost, fresh: true, aim: TOWERS[k].aim || 'first', fire: 9, tangle: 0, pops: 0, born: G.t, ac: {}, rage: 0, fx: x, fy: y, pa: G.id * 1.7, bcd: 1, rcd: 1 };
+  if (k === 'sniper') { t.cat = nextCat(G); G.cats = (G.cats || 0) + 1 }
   G.tw.push(t); refreshAll(G); G.ev.push({ e: 'build', x, y }); return t;
 }
 function upgrade(G, t, i, force) {
@@ -300,10 +301,12 @@ function useAbility(G, k) { // the readiest unit that has it uses it
   if (k === 'field') for (const p of G.paths) for (let d = 1; d < p.len - .5; d += p.len / pow) { const [x, y] = onPath(p, d); layMine(G, t, x, y) }
   return true;
 }
-const saveRun = G => ({ v: 3, x: G.x, mi: G.mi, di: G.di, mode: G.mode, tokens: Math.floor(G.tokens), lives: G.lives, wave: G.wave, endless: G.endless, pops: G.pops, cool: G.cool, tw: G.tw.map(t => [t.k, +t.x.toFixed(3), +t.y.toFixed(3), t.up, t.lvl, t.spent, t.aim, t.pops, t.ac, t.own || 0]) });
+// The next cat: the first one that is not on the field yet, or the next in turn once they all are.
+function nextCat(G) { const i = CATS.findIndex((_, i) => !G.tw.some(t => t.cat === i)); return i < 0 ? (G.cats || 0) % CATS.length : i }
+const saveRun = G => ({ v: 3, x: G.x, mi: G.mi, di: G.di, mode: G.mode, tokens: Math.floor(G.tokens), lives: G.lives, wave: G.wave, endless: G.endless, pops: G.pops, cool: G.cool, tw: G.tw.map(t => [t.k, +t.x.toFixed(3), +t.y.toFixed(3), t.up, t.lvl, t.spent, t.aim, t.pops, t.ac, t.own || 0, t.cat]) });
 function loadRun(s, perks) {
   const G = newGame(s.mi, s.di, s.mode, perks, Math.random, s.x || {}); Object.assign(G, { tokens: s.tokens, lives: s.lives, wave: s.wave, endless: s.endless, pops: s.pops, cool: { ...s.cool } });
-  for (const [k, x, y, up, lvl, spent, aim, pops, ac, own] of s.tw) G.tw.push({ id: G.id++, n: G.tn = (G.tn || 0) + 1, k, x, y, up: [...up], lvl, spent, aim, pops, ac: { ...ac }, own, cd: .2, fresh: false, fire: 9, tangle: 0, born: -9, rage: 0, fx: x, fy: y, pa: G.id * 1.7, bcd: 1, rcd: 1 });
+  for (const [k, x, y, up, lvl, spent, aim, pops, ac, own, cat] of s.tw) G.tw.push({ cat: k === 'sniper' ? cat ?? nextCat(G) : undefined, id: G.id++, n: G.tn = (G.tn || 0) + 1, k, x, y, up: [...up], lvl, spent, aim, pops, ac: { ...ac }, own, cd: .2, fresh: false, fire: 9, tangle: 0, born: -9, rage: 0, fx: x, fy: y, pa: G.id * 1.7, bcd: 1, rcd: 1 });
   refreshAll(G); return G;
 }
 const starsFor = (G) => G.lives >= G.maxLives ? 3 : G.lives >= G.maxLives / 2 ? 2 : 1;

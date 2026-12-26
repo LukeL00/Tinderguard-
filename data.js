@@ -119,7 +119,7 @@ const TOWERS = {
     'Bigger shells|Bigger burst|280|splash+.25 cap+14', 'High explosive|2 damage, hurts Mudbacks|450|dmg+1 soft', 'Shell shock|5 damage, dazes them|1600|dmg+3 stun+.35', 'The Big One|20 damage, double to vehicles|6000|dmg+15 splash+.35 cap+30 bigdmg+1', 'Earthquake|100 damage, dazes nearly all|28000|dmg+80 splash+.5 cap+80 stun+.4'], [
     'Drilled crew|Fires faster|250|cd*.76', 'Second tube|Faster again|400|cd*.7', 'Cluster shells|Scatters four shells|1700|cluster+4', 'Rolling barrage|Ability: Barrage|5400|cluster+2 cd*.75 abil=barrage pow+25', 'Artillery command|Ten shells, a huge barrage|23000|cluster+4 cd*.7 dmg+5 pow+150'], [
     'Range tables|Reaches much further|200|r+1.4', 'Flare shells|Spots Sneaks|300|eye', 'Fire shells|Sets the group burning|1300|burn+4', 'Scorched earth|Burns harder|3900|burn+14 splash+.2', 'Sea of fire|Burns nearly anything away|18000|burn+85 cap+40 splash+.3']] },
-  sniper: { name: 'Mangle the sniper', key: 'Y', rank: 1, cost: 400, rad: .4, aim: 'strong', does: 'A cat with a rifle. Reaches the whole map.', base: { dmg: 3, cd: 1.7, r: 99, air: 1, bounce: 0 }, up: [[
+  sniper: { name: 'Mangle the sniper', key: 'Y', rank: 1, cost: 400, rad: .4, aim: 'strong', does: 'A cat with a rifle. Reaches the whole map, and every one is a different cat.', base: { dmg: 3, cd: 1.7, r: 99, air: 1, bounce: 0 }, up: [[
     'Full metal jacket|6 damage, hurts Ironbacks|320|dmg+3 metal', 'Hollow point|10 damage|700|dmg+4', 'Heavy rifle|25 damage|2200|dmg+15 soft live', 'Vehicle hunter|80 damage, dazes vehicles|6200|dmg+55 daze+.5', 'Nine lives|450 damage|30000|dmg+370 daze+.6'], [
     'Light sleeper|Fires faster|260|cd*.72', 'Cat reflexes|Faster again|420|cd*.7', 'Semi-automatic|More than twice as fast|2300|cd*.42', 'Automatic|Even faster|5200|cd*.55', 'Mad half hour|Never seems to stop|21000|cd*.4 dmg+12'], [
     'Night eyes|Spots Sneaks|240|eye', 'Trick shot|Bounces to 2 more|480|bounce+2', 'Pinball|Bounces to 5 more|1700|bounce+3 dmg+2', 'Head shot|Ability: Head shot|4400|abil=head pow+1200 bounce+2', 'Every last one|Bounces to 20, fierce head shot|18000|bounce+12 dmg+10 pow+9000']] },
@@ -163,6 +163,8 @@ const TOWERS = {
   swift: { name: 'Captain Swift', key: 'Z', rank: 10, cost: 900, rad: .4, hero: 1, act: 'heli', does: 'A jetpack and two pistols. Goes wherever the fighting is.', base: { dmg: 1, cd: .5, r: 2.2, pierce: 2, multi: 2, v: 13, air: 1, eye: 1, metal: 1, spd: 2.6 }, up: [[], [], []] },
 };
 const HEROES = ['dot', 'fuse', 'tonic', 'cog', 'swift'];
+// Every sniper is a different cat. Their colours are in models.js, in the same order.
+const CATS = ['Mangle', 'Socks', 'Snowball', 'Smoky', 'Patches', 'Biscuit', 'Cocoa', 'Bubblegum', 'Lavender', 'Minty'];
 const UNITS = ['rifle', 'nest', 'flame', 'foam', 'mortar', 'sniper', 'tank', 'mine', 'tesla', 'plane', 'heli', 'depot', 'rocket', 'radio'];
 for (const k of UNITS) TOWERS[k].up = TOWERS[k].up.map(p => p.map(u => { const [name, does, cost, eff] = u.split('|'); return { name, does, cost: +cost, eff } }));
 // What a hero learns at each level, to 20.
