@@ -74,3 +74,5 @@ button.row{text-align:left;color:inherit;width:100%}.mis i{flex:none;width:66px;
 @media (max-height:430px){.photo{aspect-ratio:3/1}.photo canvas{height:auto;margin-top:-14%}}
 /* An app installed on an iPhone starts out one status bar too short (WebKit bug 301108). A page as tall as the whole screen makes it grow. */
 html.ios-app,html.ios-app body{height:100vh}html.ios-app{background:#20261c}
+/* iPhones smear whatever is behind the clock. A plain strip there has nothing to smear. */
+html.ios-app body::before{content:"";position:fixed;z-index:20;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background-color:#20261c;pointer-events:none}
