@@ -35,7 +35,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 #tip{position:fixed;transform:translateX(-50%);background:rgba(27,31,23,.92);padding:8px 14px;border-radius:7px;max-width:min(92vw,430px);width:max-content;text-align:center;pointer-events:none;z-index:3}
 #say{position:fixed;z-index:4;display:flex;align-items:center;gap:9px;background:var(--sand);color:var(--ink);border-radius:9px;padding:7px 13px 7px 7px;box-shadow:0 0 0 2px var(--ink),0 6px 18px rgba(0,0,0,.35);cursor:pointer;line-height:1.2}#say span{flex:none;height:62px}#say canvas{width:62px;height:62px;background:var(--lite);border-radius:7px}#say p{margin:0}
 #screen{position:fixed;inset:0;z-index:5;overflow-y:auto;display:none}#screen.on{display:block}#screen.dim{background:rgba(14,17,11,.72)}
-.home{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(5vh + env(safe-area-inset-top,0px)) 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(20,26,16,.82),rgba(20,26,16,0) 38%,rgba(20,26,16,0) 62%,rgba(20,26,16,.8))}
+.home{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(5vh + env(safe-area-inset-top,0px)) 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(20,26,16,.5),rgba(20,26,16,.42) 22%,rgba(20,26,16,0) 42%,rgba(20,26,16,0) 66%,rgba(20,26,16,.45))}
 h1{font:400 clamp(38px,min(11.5vw,17vh),96px)/.92 var(--big);margin:0;text-align:center;color:var(--sand);text-shadow:0 .05em 0 #7c2a18,0 .1em .2em rgba(0,0,0,.6)}
 .home p{margin:12px 0 0;text-align:center;max-width:30em;font-size:19px;text-shadow:0 1px 5px #000}
 .menu{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%;max-width:640px}
@@ -72,3 +72,5 @@ button.row{text-align:left;color:inherit;width:100%}.mis i{flex:none;width:66px;
 .row>div{flex:1;min-width:0}.row .st{flex:none}.md>div:first-child{flex:1}.md .st{flex:none}
 .bossy #say{margin-top:42px}.land #boss{top:calc(54px + env(safe-area-inset-top,0px))}
 @media (max-height:430px){.photo{aspect-ratio:3/1}.photo canvas{height:auto;margin-top:-14%}}
+/* An app installed on an iPhone starts out one status bar too short (WebKit bug 301108). A page as tall as the whole screen makes it grow. */
+html.ios-app,html.ios-app body{height:100vh}html.ios-app{background:#20261c}

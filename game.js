@@ -39,7 +39,10 @@ function layout() {
     view.setMap(G, P); view.fit(4, top - 2, W - r - 8, H - top - bot); $('tip').style.top = top + 6 + 'px'; $('tip').style.left = (W - r) / 2 + 'px'; const sw = Math.min(W - r - 16, 470); $('say').style.cssText = `top:${top + 6}px;left:${(W - r - sw) / 2}px;width:${sw}px`; if (sel) inspect();
   } else if (demo) { view.setMap(demo, false); view.sunFit() }
 }
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 80) });
+let rz; const again = () => { clearTimeout(rz); rz = setTimeout(layout, 80) }; addEventListener('resize', again);
+if (navigator.standalone) { // installed on an iPhone: the real height arrives a moment after the start, not always with a resize
+  document.documentElement.classList.add('ios-app'); window.visualViewport && visualViewport.addEventListener('resize', again); const fit = () => { if (innerWidth !== W || innerHeight !== H) again() }; for (const t of [300, 700, 1200, 2500]) setTimeout(fit, t); addEventListener('orientationchange', () => { setTimeout(fit, 400); setTimeout(fit, 1200) }); document.addEventListener('visibilitychange', () => setTimeout(fit, 400));
+}
 
 /* ---------- a battle that plays itself behind the title ---------- */
 let demo = null;
