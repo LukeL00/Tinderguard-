@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tinderguard</title>
+<meta name="description" content="A tower defence game: tin soldiers hold the line against an army of metal-eating beetles. Campaign, daily battles, and battles with a friend.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#20261c"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tinderguard"><script src="app.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./engine.js"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-label="The battlefield"></canvas>
+<canvas id="over"></canvas>
+<div id="hud" hidden>
+  <div class="stat" id="h-lives" title="Lives"><svg viewBox="0 0 24 24"><path fill="#ff5a4a" d="M12 21S3 14.500 3 8.500A4.800 4.800 0 0 1 12 6a4.800 4.800 0 0 1 9 2.500C21 14.500 12 21 12 21z"/></svg><b>0</b></div>
+  <div class="stat" id="h-tok" title="Tokens"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e8a020"/><circle cx="12" cy="12" r="7.500" fill="#ffd45e"/><path fill="#a86a10" d="m12 6.500 1.600 3.600 3.900.4-2.900 2.600.8 3.900-3.400-2-3.400 2 .8-3.900-2.900-2.600 3.900-.4z"/></svg><b>0</b></div>
+  <div class="stat" id="h-wave"><span>Wave</span><b>0/40</b></div>
+  <button id="b-ping" class="ico" aria-label="Show your friend a spot" hidden><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg></button>
+  <button id="b-pause" class="ico" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+</div>
+<div id="boss" hidden><b></b><div><i></i></div></div>
+<div id="fps" hidden></div>
+<div id="toast" role="status" hidden></div>
+<div id="side" hidden>
+  <div id="tray" role="toolbar" aria-label="Units"></div>
+  <div id="bar">
+    <div id="powers"></div>
+    <button id="b-go"><span>Start wave</span><small></small></button>
+  </div>
+</div>
+<div id="insp" hidden></div>
+<div id="tip" role="status" hidden></div>
+<div id="say" hidden><span></span><p></p></div>
+<div id="screen" class="on"><div class="home"><h1>Tinderguard</h1><p id="load">Calling up the troops</p></div></div>
+<script src="data.js"></script>
+<script src="sim.js"></script>
+<script src="audio.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>

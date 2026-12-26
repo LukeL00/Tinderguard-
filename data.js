@@ -1,0 +1,270 @@
+// All the numbers of the game: maps, units, heroes, the Rust and its waves. Distances are in floor squares (the floor is 14 by 9).
+const COLS = 14, ROWS = 9;
+
+const DIFFS = [
+  { name: 'Easy', waves: 40, price: .85, speed: .95, crowd: 1.1, boss: 1500, lives: 200, note: '40 waves, 200 lives, cheaper kit' },
+  { name: 'Medium', waves: 60, price: 1, speed: 1.06, crowd: 1.4, boss: 11000, lives: 150, note: '60 waves, 150 lives' },
+  { name: 'Hard', waves: 80, price: 1.1, speed: 1.14, crowd: 1.45, boss: 50000, lives: 100, note: '80 waves, 100 lives, dear and quick' },
+];
+// Extra ways to play a map. Each earns its own medal.
+const MODES = {
+  std: { name: 'Standard', does: 'The full battle' },
+  inf: { name: 'Infantry only', does: 'No vehicles, aircraft or buildings', only: ['hero', 'rifle', 'flame', 'foam', 'sniper', 'mine'] },
+  rev: { name: 'Reverse', does: 'They come from the other end', rev: 1 },
+  one: { name: 'Last stand', does: 'One life. Let nothing through', lives: 1 },
+};
+
+// Things that bend the rules: used by missions, the daily battle and random maps.
+const MODS = {
+  rush: { name: 'Forced march', does: 'They move a fifth faster', speed: 1.2 },
+  horde: { name: 'Full strength', does: 'Half as many again', crowd: 1.5 },
+  fog: { name: 'Fog', does: 'Your units see 12% less far', range: .88 },
+  gold: { name: 'Payday', does: 'Twice the tokens to start, a third of the lives', cash: 2, lives: .34 },
+  wings: { name: 'Clear skies', does: 'Aircraft cost a third less', cheap: { plane: .67, heli: .67 } },
+  armour: { name: 'Armoured column', does: 'Tanks and rockets cost a third less, soldiers a third more', cheap: { tank: .67, rocket: .67, rifle: 1.33, flame: 1.33, sniper: 1.33 } },
+  moult: { name: 'Moulting season', does: 'All of them grow their shells back', darn: 1 },
+  drill: { name: 'Fast promotion', does: 'Your hero goes up a level every wave', hero: 1 },
+  final: { name: 'No refunds', does: 'Units cannot be sold', nosell: 1 },
+  powder: { name: 'Dry powder', does: 'Everything of yours hits 1 harder', plus: 1 },
+  lean: { name: 'Short supplies', does: 'Upgrades cost a fifth more', upg: 1.2 },
+};
+
+// paths: corner points, rounded off by `bend`. The enemy comes in from the left (from the top on an upright phone).
+// boss: who leads the last wave here.
+const MAPS = [
+  { name: 'Parade Ground', theme: 'yard', level: 'Gentle', bend: .9, boss: 'ram',
+    paths: [[[-1, 1], [10, 1], [10, 4], [2, 4], [2, 7], [12, 7]]],
+    props: [['hut', .3, -.1], ['crates', 3, -.1], ['tent', 5.5, -.2], ['barrel', 13, 0], ['hut', 13, 2.6], ['sandbags', 13, 4.6], ['barrel', 0, 5], ['tree', 0, 8], ['crates', 6, 8.2]] },
+  { name: 'Orchard Crossroads', theme: 'grass', level: 'Gentle', bend: 1.1, boss: 'ram',
+    paths: [[[-1, 2], [10, 2], [10, 6], [5, 6], [5, 0], [12.4, 0], [12.4, 7]]],
+    props: [['tree', 0, 0], ['tree', 2, 0], ['bush', 3, .2], ['rock', 1, 4.4], ['tree', 0, 6], ['bush', 2, 8], ['tent', 2.8, 5.6], ['bush', 8, 8.1], ['tree', 7.5, 4]] },
+  { name: 'Dry Wells Pass', theme: 'desert', level: 'Steady', bend: .9, boss: 'ram',
+    paths: [[[-1, 7], [2, 7], [2, 1], [5, 1], [5, 7], [8, 7], [8, 1], [11, 1], [11, 6]]],
+    props: [['cactus', 0, 0], ['rock', 1, 0], ['wreck', .1, 3], ['cactus', 0, 5], ['rock', 6.5, 0], ['hedgehog', 7.2, 0], ['cactus', 13, 2], ['rock', 13, 5], ['tent', 12.5, 8], ['barrel', 9.6, 8.2]] },
+  { name: 'Canal Crossing', theme: 'canal', level: 'Steady', bend: 1.3, wet: 1.2, boss: 'brood',
+    paths: [[[-1, 6], [2, 6], [2, 2], [6, 2], [6, 6], [9, 6], [9, 2], [12, 2], [12, 7]]],
+    props: [['reeds', 0, 0], ['reeds', 5, 0], ['boat', 3, -.2], ['reeds', 12, 0], ['lamp', 4, 4], ['crates', 0, 8], ['lamp', 10.5, 5], ['sandbags', 7.5, 8], ['reeds', 8, 0]] },
+  { name: 'White Ridge', theme: 'snow', level: 'Tricky', bend: .8, boss: 'brood',
+    paths: [[[-1, 4], [6, 4], [6, 1], [2, 1], [2, 7], [10, 7], [10, 1], [12.6, 1]]],
+    props: [['pine', 0, 0], ['pine', 0, 2], ['rock', 13, 3], ['pine', 13, 6], ['pine', 13, 8], ['tent', 8, -.1], ['pine', 0, 6], ['hedgehog', 0, 8], ['pine', 4, 2.5]] },
+  { name: 'Bunker Nine', theme: 'bunker', level: 'Tricky', bend: .7, boss: 'volt',
+    paths: [[[-1, 1], [4, 1], [4, 4], [8, 4], [8, 1], [11, 1], [11, 7], [6, 7]], [[-1, 7], [2, 7], [2, 4], [8, 4], [8, 1], [11, 1], [11, 7], [6, 7]]],
+    props: [['boiler', 0, 4], ['barrel', 0, 2.9], ['crates', 6, 0], ['crates', 13, 0], ['boiler', 13, 4], ['barrel', 13, 5.2], ['crates', 13, 8], ['barrel', 4, 8.2], ['crates', 0, 8.4], ['barrel', 6, 2]] },
+  { name: 'Rooftop Airbase', theme: 'roof', level: 'Hard', bend: 1, boss: 'volt',
+    paths: [[[-1, 1], [11, 1], [11, 4], [4, 4]], [[-1, 7], [11, 7], [11, 4], [4, 4]]],
+    air: [[[-1, 1], [10, 2], [4, 4]], [[-1, 7], [10, 6], [4, 4]]],
+    props: [['chimney', 0, 4], ['skylight', 1.2, 4], ['vent', 5, -.2], ['chimney', 13, 0], ['vent', 13, 4], ['skylight', 8, 8.2], ['crates', 13, 8], ['barrel', 2, -.2]] },
+  { name: 'The Foundry', theme: 'foundry', level: 'Hard', bend: 1, boss: 'king',
+    paths: [[[-1, 4], [3, 4], [3, 1], [11, 1], [11, 7], [6, 7], [6, 4], [8.5, 4]], [[-1, 4], [3, 4], [3, 7], [6, 7], [6, 4], [8.5, 4]]],
+    props: [['ingots', 0, 0], ['ingots', 0, 7.5], ['boiler', 13, 0], ['hedgehog', 13, 6], ['crates', 5, 2.6], ['ingots', 9, 8.2], ['hedgehog', 1, 2.2], ['boiler', 13, 3]] },
+  { name: 'Night Harbour', theme: 'dock', level: 'Steady', bend: .8, wet: 1.1, boss: 'brood',
+    paths: [[[-1, 3], [4, 3], [4, 7], [8, 7], [8, 2.4], [12.4, 2.4], [12.4, 7]]],
+    props: [['boat', 2, -.3], ['boat', 9.5, -.4], ['lamp', 2.2, 5], ['container', 0.4, 6.4], ['container', 0.4, 7.8], ['lamp', 6, 4.4], ['crates', 6, 2], ['container', 10.3, 8.1], ['lamp', 10.3, 5]] },
+  { name: 'Broken Street', theme: 'city', level: 'Tricky', bend: .5, boss: 'volt',
+    paths: [[[-1, 6], [3, 6], [3, 2], [7, 2], [7, 7.4], [11.6, 7.4], [11.6, 1.2], [9, 1.2]]],
+    props: [['ruin', .6, .4], ['ruin', 4.9, 4.6], ['ruin', 13, 4], ['wreck', 1, 3.6], ['sandbags', 5, 0], ['lamp', 9.3, 4.4], ['barrel', 13, 0], ['crates', 4.8, 8], ['wreck', 0, 8.1]] },
+  { name: 'Green Hell', theme: 'jungle', level: 'Tricky', bend: 1.2, boss: 'volt',
+    paths: [[[-1, 1], [6, 1], [6, 5], [2, 5], [2, 7.4], [9.4, 7.4], [9.4, 1.6], [12.6, 1.6], [12.6, 6.6]]],
+    props: [['palm', 0, 3], ['palm', 3.8, 3], ['fern', 8, 0], ['palm', 11, 5], ['fern', 0, 6], ['palm', 0, 8], ['rock', 7.6, 3.4], ['tent', 11, 8.1], ['fern', 13, 0], ['palm', 7.8, 5.4]] },
+  { name: 'Cinder Gorge', theme: 'lava', level: 'Hard', bend: 1, wet: .9, boss: 'king',
+    paths: [[[-1, 2.4], [5, 2.4], [5, 6.6], [1.4, 6.6]], [[-1, 2.4], [5, 2.4], [5, 6.6], [12, 6.6], [12, 2.4], [8, 2.4]]],
+    air: [[[-1, 2.4], [1.4, 6.6]], [[-1, 2.4], [8, 2.4]]],
+    props: [['rock', 0, 4.6], ['rock', 3, 4.6], ['hedgehog', 7, 4.6], ['rock', 9.6, 4.6], ['barrel', 13, 8], ['rock', 3, 8.4], ['ingots', 13, .9]] },
+];
+
+// The campaign: four chapters of three missions. from: where in the list of waves it starts. waves: how many.
+const CHAPTERS = [
+  { name: 'The Border', text: 'The tin garrison has kept the Lamp burning for a hundred years. Rust hates that light. Last night the border posts went quiet.' },
+  { name: 'The Cold Road', text: 'The Ram is scrap, but it was only a door-knocker. A bigger column is coming up the cold road, and it is laying eggs as it goes.' },
+  { name: 'The Lost City', text: 'The Rust took the old city first. There is a storm over it that never moves, and something with horns is standing in the middle.' },
+  { name: 'Into the Foundry', text: 'Every one of them comes out of the Foundry. So that is where the garrison is going. Bring matches.' },
+];
+const MISSIONS = [
+  { c: 0, map: 0, name: 'First light', waves: 12, from: 0, di: 0, cash: 900, say: 'Sergeant Dot reporting. They are small, but they eat metal, and we are made of tin. Riflemen by the road, please.', win: 'Parade ground secured. One of them had a map on it. Our map.' },
+  { c: 0, map: 1, name: 'The orchard', waves: 14, from: 5, di: 0, cash: 1600, mods: ['drill'], say: 'Their road crosses itself here. A good gun by the crossing gets two goes at them.', win: 'Orchard held. The apples are fine, thank you for asking.' },
+  { c: 0, map: 2, name: 'Something heavy', waves: 14, from: 11, di: 0, cash: 2900, boss: 'ram', hp: 850, say: 'The ground is shaking. There is a Ram coming through the pass. It charges, so do not leave gaps at the end.', win: 'That was a Ram. Was. The road north is open.' },
+  { c: 1, map: 3, name: 'Along the water', waves: 14, from: 14, di: 1, cash: 4200, say: 'They follow the canal, because water made them. Hold the bank.', win: 'Not one got past the lock. The ducks saluted.' },
+  { c: 1, map: 8, name: 'Lights out', waves: 14, from: 18, di: 1, cash: 5800, mods: ['fog'], say: 'Fog in the harbour, and half of them are painted black. Keep something about that can spot Sneaks.', win: 'Harbour clear. We found shells on the dock. Empty ones. Big ones.' },
+  { c: 1, map: 4, name: 'The nest', waves: 15, from: 22, di: 1, cash: 7800, boss: 'brood', hp: 3300, say: 'Mother Brood is up on the ridge. She lays Skitters while she walks. Shoot her, but watch her feet.', win: 'No more eggs from her. Doctor Tonic has asked for the biggest shell as a bath.' },
+  { c: 2, map: 9, name: 'Broken street', waves: 15, from: 26, di: 0, cash: 13000, mods: ['armour'], say: 'Our tanks can get in here, just about. Mind the shop windows. There are none left, but mind them.', win: 'Street by street. That was one street.' },
+  { c: 2, map: 5, name: 'Two doors', waves: 15, from: 30, di: 0, cash: 17000, say: 'Two ways into the bunker, and they know both. They meet in the middle. So should we.', win: 'Bunker cleared. The radio works. It only plays thunder.' },
+  { c: 2, map: 10, name: 'Stormhorn', waves: 16, from: 33, di: 0, cash: 22000, boss: 'volt', hp: 7500, say: 'There he is. Stormhorn knocks units out with lightning. Tap them to wake them up. Lightning does nothing to him, obviously.', win: 'The sky is clearing. First time in years. I can see chimneys.' },
+  { c: 3, map: 6, name: 'Take the roof', waves: 16, from: 36, di: 0, cash: 31000, mods: ['wings'], say: 'We need this roof to fly from. They need it so that we do not.', win: 'Airbase is ours. The Foundry is under that red cloud.' },
+  { c: 3, map: 11, name: 'Cinder Gorge', waves: 17, from: 41, di: 0, cash: 56000, mods: ['rush'], say: 'Two Lamps here, one down each fork, and they are in a hurry. Do not put it all on one side.', win: 'Both Lamps lit. You can see them from the gates.' },
+  { c: 3, map: 7, name: 'General Corrosion', waves: 18, from: 45, di: 0, cash: 56000, boss: 'king', hp: 18000, say: 'This is it. General Corrosion himself. He charges, he spits rust, he brings friends. We bring everything.', win: 'It is quiet. Somebody has put the kettle on the last furnace. The Lamp is still lit. Well done, everyone. Stand easy.' },
+];
+
+// Defences. Each has a base and three upgrade paths of five steps, written "name|what it does|cost|changes".
+// One path can go to step 5, a second stops at step 2, and the third stays shut.
+// Changes: a+2 adds, a*.8 multiplies, a=x sets, a bare word switches something on.
+// eye: spots Sneaks. metal: hurts Ironbacks. soft: blasts hurt Mudbacks. live: sparks hurt Sparkbugs. air: reaches Hornets.
+const TOWERS = {
+  rifle: { name: 'Rifleman', key: 'Q', rank: 1, cost: 190, rad: .36, does: 'Cheap and steady. Each shot goes through two.', base: { dmg: 1, cd: .9, r: 2.4, pierce: 2, multi: 1, v: 13, air: 1 }, up: [[
+    'Longer rounds|Goes through 2 more|130|pierce+2', 'Steel core|Goes through 3 more|230|pierce+3', 'Armour piercing|2 more damage, hurts Ironbacks|750|dmg+2 metal', 'Heavy calibre|8 damage, through 6 more|3200|dmg+5 pierce+6', 'One-man army|30 damage, through 20 more|17000|dmg+22 pierce+20 r+.4'], [
+    'Quick drill|Fires faster|110|cd*.82', 'Fast hands|Faster again|220|cd*.76', 'Light machine gun|Sprays rounds|1250|cd*.36 lmg', 'Heavy machine gun|Two barrels. Ability: Hold the trigger|4300|multi+1 cd*.75 abil=rage', 'Wall of lead|Four barrels, 3 damage|19000|multi+2 dmg+2 cd*.7'], [
+    'Field glasses|Longer reach|100|r+.5', 'Night goggles|Spots Sneaks|190|eye r+.3', 'Grenade launcher|Rounds burst in a group|1300|splash+.8 cap+12 dmg+1 metal', 'Demolition|Bigger bursts, hurts Mudbacks|3600|splash+.35 dmg+3 soft cap+14', 'Bunker buster|Huge bursts that daze|16000|splash+.6 dmg+14 stun+.5 cap+40']] },
+  nest: { name: 'Gun nest', key: 'W', rank: 1, cost: 290, rad: .4, does: 'Sandbags and barrels. Fires in eight directions.', base: { dmg: 1, cd: 1.15, r: 1.7, pierce: 1, multi: 8, v: 9 }, up: [[
+    'More barrels|Twelve shots a turn|210|multi+4', 'Belt feed|Each shot goes through 2 more|300|pierce+2', 'Tungsten|2 damage, hurts Ironbacks|950|dmg+1 metal', 'Flak ring|5 damage, reaches Hornets|3600|dmg+3 air multi+4', 'Fortress guns|18 damage, through 8 more|18000|dmg+13 pierce+8 multi+4'], [
+    'Oiled bearings|Fires faster|170|cd*.78', 'Water cooling|Faster again|290|cd*.72', 'Chain drive|Nearly twice as fast|1300|cd*.55', 'Bullet storm|Ability: Hold the trigger|4200|cd*.65 abil=rage', 'Lead hurricane|Never stops|17500|cd*.45 dmg+2'], [
+    'Raised mount|Reaches further|140|r+.45', 'Searchlight|Spots Sneaks|260|eye r+.15', 'Hot tracers|Sets them burning|1100|burn+2', 'White heat|Burns much harder|3400|burn+8 pierce+1', 'Ring of fire|Burns through anything|15000|burn+45 metal r+.5']] },
+  flame: { name: 'Flame trooper', key: 'E', rank: 1, cost: 380, rad: .38, does: 'A cone of fire. Short reach, hurts nearly anything.', base: { dmg: 1, cd: .8, r: 1.7, cap: 10, cone: .5, metal: 1, soft: 1, live: 1 }, up: [[
+    'Hotter fuel|1 more damage|300|dmg+1', 'Sticky fuel|Keeps burning for 3 seconds|420|burn+2', 'Blue flame|4 damage, burns harder|1500|dmg+2 burn+5', 'Dragon|10 damage, double to vehicles|5200|dmg+6 bigdmg+1 burn+10', 'Volcano|45 damage, triple to vehicles|24000|dmg+35 bigdmg+1 burn+50'], [
+    'Bigger tank|Reaches 8 more at once|220|cap+8', 'Pressure valve|Fires faster|300|cd*.75', 'Twin nozzle|Wider cone, 16 more|1200|cone+.5 cap+16 cd*.85', 'Ring burner|Burns all round|3900|cone+3 cap+20 dmg+2', 'Firestorm|Twice as fast, all round|17000|cd*.45 dmg+8 cap+60'], [
+    'Long lance|Reaches further|190|r+.35', 'Signal flares|Spots Sneaks, reaches Hornets|320|eye air', 'Smoke screen|They slow down in it|1100|slow+.35 slowT+1', 'Choking fog|Slower, for longer|3000|slow+.2 slowT+1.5 r+.3', 'Total blackout|Even vehicles crawl|14000|big slow+.1 dmg+10 r+.4']] },
+  foam: { name: 'Foam cannon', key: 'R', rank: 1, cost: 260, rad: .38, does: 'Riot foam. Slows a whole group down.', base: { dmg: 0, cd: 1.3, r: 2.4, splash: .8, slow: .4, slowT: 2, cap: 10, air: 1, metal: 1, soft: 1, live: 1 }, up: [[
+    'Bigger bubbles|Covers a bigger group|150|splash+.25 cap+10', 'Thick foam|Slows more, for longer|250|slow+.12 slowT+1', 'Foam slick|Leaves slippery foam on the road|850|puddle+4', 'Deep freeze|Ability: Freeze everything|3400|abil=freeze stun+.25', 'Ice age|Slows vehicles, freezes for longer|15000|big slow+.15 stun+.3 dmg+6 cap+30'], [
+    'Caustic mix|Takes off a layer|230|dmg+1', 'Double pump|Fires faster|300|cd*.62', 'Acid|3 damage, eats through metal|1200|dmg+2 burn+2', 'Dissolver|8 damage, keeps burning|4000|dmg+5 burn+10', 'Universal solvent|40 damage, triple to vehicles|21000|dmg+30 bigdmg+2 burn+40'], [
+    'Long hose|Reaches further|130|r+.5', 'Paint dye|Shows up Sneaks for everyone|280|eye reveal', 'Hardening foam|They take 1 extra damage|1400|mark+1', 'Quick-set|They take 3 extra|4200|mark+2 cd*.8', 'Concrete|They take 9 extra, vehicles too|18000|mark+6 big splash+.4 cap+30']] },
+  mortar: { name: 'Mortar pit', key: 'T', rank: 1, cost: 520, rad: .42, does: 'Lobs shells a long way. Bursts in a group.', base: { dmg: 1, cd: 1.9, r: 4.6, splash: .9, cap: 18, metal: 1, blast: 1 }, up: [[
+    'Bigger shells|Bigger burst|280|splash+.25 cap+14', 'High explosive|2 damage, hurts Mudbacks|450|dmg+1 soft', 'Shell shock|5 damage, dazes them|1600|dmg+3 stun+.35', 'The Big One|20 damage, double to vehicles|6000|dmg+15 splash+.35 cap+30 bigdmg+1', 'Earthquake|100 damage, dazes nearly all|28000|dmg+80 splash+.5 cap+80 stun+.4'], [
+    'Drilled crew|Fires faster|250|cd*.76', 'Second tube|Faster again|400|cd*.7', 'Cluster shells|Scatters four shells|1700|cluster+4', 'Rolling barrage|Ability: Barrage|5400|cluster+2 cd*.75 abil=barrage pow+25', 'Artillery command|Ten shells, a huge barrage|23000|cluster+4 cd*.7 dmg+5 pow+150'], [
+    'Range tables|Reaches much further|200|r+1.4', 'Flare shells|Spots Sneaks|300|eye', 'Fire shells|Sets the group burning|1300|burn+4', 'Scorched earth|Burns harder|3900|burn+14 splash+.2', 'Sea of fire|Burns nearly anything away|18000|burn+85 cap+40 splash+.3']] },
+  sniper: { name: 'Mangle the sniper', key: 'Y', rank: 1, cost: 400, rad: .4, aim: 'strong', does: 'A cat with a rifle. Reaches the whole map.', base: { dmg: 3, cd: 1.7, r: 99, air: 1, bounce: 0 }, up: [[
+    'Full metal jacket|6 damage, hurts Ironbacks|320|dmg+3 metal', 'Hollow point|10 damage|700|dmg+4', 'Heavy rifle|25 damage|2200|dmg+15 soft live', 'Vehicle hunter|80 damage, dazes vehicles|6200|dmg+55 daze+.5', 'Nine lives|450 damage|30000|dmg+370 daze+.6'], [
+    'Light sleeper|Fires faster|260|cd*.72', 'Cat reflexes|Faster again|420|cd*.7', 'Semi-automatic|More than twice as fast|2300|cd*.42', 'Automatic|Even faster|5200|cd*.55', 'Mad half hour|Never seems to stop|21000|cd*.4 dmg+12'], [
+    'Night eyes|Spots Sneaks|240|eye', 'Trick shot|Bounces to 2 more|480|bounce+2', 'Pinball|Bounces to 5 more|1700|bounce+3 dmg+2', 'Head shot|Ability: Head shot|4400|abil=head pow+1200 bounce+2', 'Every last one|Bounces to 20, fierce head shot|18000|bounce+12 dmg+10 pow+9000']] },
+  tank: { name: 'Tank', key: 'U', rank: 2, cost: 880, rad: .52, does: 'A turret that fires bursting shells.', base: { dmg: 2, cd: 1.35, r: 2.9, pierce: 1, multi: 1, splash: .7, cap: 12, v: 10, metal: 1, blast: 1, shell: 1 }, up: [[
+    'Longer barrel|2 more damage|480|dmg+2', 'Sabot rounds|4 more, hurts Mudbacks|850|dmg+4 soft', 'Heavy tank|20 damage|3000|dmg+12 r+.3', 'Tank destroyer|60 damage, triple to vehicles|9000|dmg+40 bigdmg+2', 'Land battleship|250 damage|42000|dmg+190 splash+.3'], [
+    'Autoloader|Fires faster|420|cd*.75', 'Hull gun|Fires two shells|900|multi+1', 'Twin cannon|Four shells|3200|multi+2', 'Blitz|Ability: Hold the trigger|8000|cd*.6 abil=rage dmg+2', 'Iron column|Twice as fast, 12 more damage|32000|cd*.5 dmg+12'], [
+    'Wide shells|Bigger bursts|380|splash+.3 cap+10', 'Commander|Spots Sneaks, reaches Hornets|520|eye air r+.4', 'Incendiary|Sets them burning|2200|burn+6', 'Thermal shells|Burns hard, dazes|6800|burn+22 stun+.4', 'Doomsday shell|Vast bursts|30000|splash+1 cap+80 dmg+30 burn+60']] },
+  mine: { name: 'Mine layer', key: 'I', rank: 3, cost: 720, rad: .4, does: 'Lays mines on the road nearby. They wait.', base: { dmg: 1, cd: 2.4, r: 2, charge: 5, life: 60, metal: 1, soft: 1, live: 1, eye: 1 }, up: [[
+    'Bigger mines|Each stops 4 more|420|charge+4', 'Shrapnel|2 damage|650|dmg+1', 'Anti-tank mines|6 damage, double to vehicles|2600|dmg+4 bigdmg+1', 'Blast mines|Burst when used up|7000|splash+1 blow+30 charge+4', 'Super mines|Each one is a small disaster|34000|blow+500 dmg+20 splash+.6'], [
+    'Quick hands|Lays faster|380|cd*.7', 'Two at a time|Lays two|800|multi+1', 'Mine factory|Lays much faster|2700|cd*.5', 'Carpet of mines|Ability: Minefield|7200|abil=field pow+20 cd*.75', 'Perimeter|Four at a time|27000|multi+2 dmg+5 charge+6'], [
+    'Long throw|Reaches further|240|r+.7', 'Tar|Mined enemies slow down|500|slow+.35 slowT+1.5', 'Magnets|They take 1 extra damage|1900|mark+1', 'Buried deep|Mines last, and hit 5 harder|5200|life+120 dmg+4', 'No way through|Vehicles slow, 25 damage|24000|big slow+.2 dmg+18']] },
+  tesla: { name: 'Tesla coil', key: 'O', rank: 4, cost: 520, rad: .38, does: 'Lightning jumps from one to the next.', base: { dmg: 1, cd: 1.05, r: 2.3, chain: 6, air: 1, metal: 1, soft: 1 }, up: [[
+    'Extra windings|Jumps to 4 more|280|chain+4', 'High voltage|2 damage|480|dmg+1', 'Thunder|5 damage, jumps to 8 more|2000|dmg+3 chain+8', 'Storm|16 damage|6600|dmg+11 chain+6', 'Act of God|90 damage, jumps to 50|29000|dmg+74 chain+25'], [
+    'Capacitors|Fires faster|260|cd*.78', 'Grounding rods|Hurts Sparkbugs|350|live', 'Overload|Twice as fast|1900|cd*.52', 'Pulse|Ability: Shockwave|5200|abil=emp cd*.75', 'Power station|Constant lightning|22000|cd*.4 dmg+6'], [
+    'Taller mast|Reaches further|200|r+.5', 'Ion trail|Spots Sneaks|320|eye', 'Static cling|They slow down|1300|slow+.35 slowT+1.2', 'Paralysis|Often stops them dead|4100|stun+.35', 'Blackout|Slows vehicles too|18000|big stun+.3 dmg+12']] },
+  plane: { name: 'Fighter plane', key: 'A', rank: 5, cost: 1050, rad: .55, does: 'Circles the whole battlefield, firing as it goes.', base: { dmg: 1, cd: .5, r: 2.2, pierce: 3, multi: 4, v: 11, air: 1, spd: 3.4, eye: 0 }, up: [[
+    'Wing guns|Two more guns|450|multi+2', 'Belted ammo|Goes through 4 more|650|pierce+4', 'Cannon|4 damage, hurts Ironbacks|2600|dmg+3 metal', 'Ace pilot|12 damage, much faster|8500|dmg+8 cd*.6', 'Sky king|50 damage|38000|dmg+38 multi+4'], [
+    'Bomb rack|Drops bombs too|600|bomb+3', 'Heavy bombs|Bombs hit 5 harder|900|bomb+5', 'Bomber|Two at a time, 25 damage|3600|bomb+17 bombs+1', 'Carpet bomber|Ability: Air strike|10500|bomb+40 abil=strike pow+200', 'Flying fortress|Four at a time, 300 damage|45000|bomb+235 bombs+2 pow+2500'], [
+    'Better engine|Flies faster|300|spd*1.3', 'Spy camera|Spots Sneaks|400|eye', 'Spy plane|Shows Sneaks to everyone|1800|reveal pierce+4', 'Guided rounds|Wider fire, 5 damage|5500|multi+4 dmg+4', 'Stealth wing|Twice as fast, 20 more damage|25000|cd*.5 dmg+20 metal']] },
+  heli: { name: 'Helicopter', key: 'S', rank: 6, cost: 1300, rad: .55, does: 'Chases the front of the column with twin guns.', base: { dmg: 1, cd: .42, r: 2.4, pierce: 3, multi: 2, v: 13, air: 1, spd: 2.6 }, up: [[
+    'Quad guns|Four guns|800|multi+2', 'Long belts|Goes through 3 more|650|pierce+3', 'Gunship|3 damage, faster|3400|dmg+2 cd*.7 metal', 'Apache|Fires rockets as well|13000|rocket+2 dmg+4', 'Death from above|Twice as fast, 25 damage|46000|cd*.5 dmg+18 rocket+4'], [
+    'Turbo rotor|Flies faster|300|spd*1.5', 'Infrared|Spots Sneaks|420|eye', 'Downdraught|Blows them back|2600|gust+1.3', 'Heavy lift|Drops supplies. Ability: Supply drop|7000|abil=drop pow+1200', 'Sky crane|Blows vehicles back too|24000|big gust+1 dmg+12 pow+2500'], [
+    'Hot rounds|1 more damage|500|dmg+1', 'Fuel drops|Sets them burning|900|burn+3', 'Rocket pods|Fires two rockets|3200|rocket+2', 'Hellfire|Rockets hit far harder|9500|rdmg+35', 'Raid|Six rockets, ruinous|40000|rocket+4 rdmg+200']] },
+  depot: { name: 'Supply depot', key: 'D', rank: 7, cost: 1000, rad: .52, idle: 1, does: 'Pays out tokens during every wave.', base: { pay: 80, r: .9 }, up: [[
+    'More crates|50 more a wave|500|pay+50', 'Fork-lift|90 more a wave|850|pay+90', 'Rail link|320 more a wave|2900|pay+320', 'War bonds|1000 more a wave|9000|pay+1000', 'Arsenal of plenty|4500 more a wave|42000|pay+4500'], [
+    'Good paperwork|Selling gives back more|220|sell+.08', 'War chest|4% interest each wave, up to 300|700|rate+.04', 'Quartermaster|Everything costs 5% less|2200|cheap+.05', 'Black market|Ability: Supply drop|6000|abil=drop pow+3000', 'War economy|All 10% cheaper, vast drops|26000|cheap+.05 pow+9000'], [
+    'Field kitchen|One life back a wave|400|heal+1', 'Medics|3 lives back a wave|900|heal+2', 'Field hospital|8 lives, and past the limit|3200|heal+5 over', 'Morale|Depot also speeds up neighbours|5500|boost+.15 r+1', 'Home front|25 lives a wave|20000|heal+17 boost+.15']] },
+  rocket: { name: 'Rocket battery', key: 'F', rank: 8, cost: 1200, rad: .5, does: 'Homing rockets, each to its own target.', base: { dmg: 2, cd: 2.1, r: 3.6, multi: 3, splash: .6, cap: 8, v: 6, air: 1, metal: 1, blast: 1 }, up: [[
+    'Warheads|2 more damage|600|dmg+2', 'Shaped charge|4 more, hurts Mudbacks|1000|dmg+4 soft', 'Anti-armour|25 damage|4200|dmg+17 bigdmg+1', 'Cruise missiles|100 damage|13000|dmg+75 splash+.3', 'Ballistic missile|600 damage, vast burst|55000|dmg+500 splash+1 cap+80'], [
+    'More tubes|Two more rockets|650|multi+2', 'Fast reload|Fires faster|850|cd*.7', 'Salvo|Ten rockets|3800|multi+5', 'Saturation|Ability: Barrage|11000|cd*.6 multi+4 abil=barrage pow+90', 'Rocket storm|Thirty rockets|44000|multi+16 pow+600 dmg+6'], [
+    'Boosters|Reaches further|350|r+1 v+2', 'Radar guidance|Spots Sneaks|500|eye', 'Napalm|Sets the group burning|2400|burn+6', 'Anti-air screen|Rockets daze|6000|stun+.5 cap+10', 'Star wars|Reaches everywhere, 30 more damage|30000|r+90 dmg+30 burn+30']] },
+  radio: { name: 'Command post', key: 'G', rank: 9, cost: 950, rad: .5, aura: 1, does: 'Units near it fire faster.', base: { r: 2, boost: .12 }, up: [[
+    'Field telephone|Wider area|350|r+.5', 'Drums and bugles|A quarter faster in all|800|boost+.13', 'Officer corps|1 more damage nearby|2800|plus+1', 'War room|Ability: All guns|9500|boost+.15 plus+1 abil=stim', 'High command|5 more damage, half as fast again|38000|plus+3 boost+.2 r+.8'], [
+    'Radar|Units nearby spot Sneaks|500|seer', 'Spotter tower|Units nearby reach further|500|far+.12', 'Engineers|Units nearby can hurt anything|1700|all', 'Contracts|Upgrades nearby cost 20% less|3500|off+.2', 'Pentagon Street|Further, and 3 more damage|22000|far+.15 plus+3 r+1'], [
+    'Guard post|Has its own gun|300|gun+1', 'Machine gun|A better one|600|gun+2', 'Flak tower|A much better one|2600|gun+6', 'Gun tower|Damage 25|7500|gun+16', 'Citadel|Damage 150|30000|gun+125']] },
+  // Heroes. One a battle. They go up a level every two waves, and learn a second ability at 12.
+  dot: { name: 'Sergeant Dot', key: 'Z', rank: 1, cost: 560, rad: .38, hero: 1, does: 'Grenades. Good at everything, and says so.', base: { dmg: 1, cd: 1.15, r: 2.6, pierce: 1, multi: 1, splash: .6, cap: 8, v: 9, air: 1, eye: 1, metal: 1, soft: 1, shell: 1 }, up: [[], [], []] },
+  fuse: { name: 'Corporal Fuse', key: 'Z', rank: 3, cost: 700, rad: .4, hero: 1, act: 'mortar', does: 'Bombs, thrown a long way. Best against crowds and vehicles.', base: { dmg: 2, cd: 1.8, r: 3.9, splash: 1, cap: 16, metal: 1, blast: 1, eye: 1, bigdmg: .5 }, up: [[], [], []] },
+  tonic: { name: 'Doctor Tonic', key: 'Z', rank: 5, cost: 650, rad: .38, hero: 1, act: 'rifle', does: 'Her darts slow them and make them easier to hurt. Heals a life every wave.', base: { dmg: 1, cd: .8, r: 2.7, pierce: 2, multi: 1, v: 12, air: 1, eye: 1, metal: 1, slow: .25, slowT: 1.5, mark: 1, heal: 1 }, up: [[], [], []] },
+  cog: { name: 'Engineer Cog', key: 'Z', rank: 7, cost: 750, rad: .38, hero: 1, act: 'tesla', aid: 1, does: 'Lightning wrench. Units beside him fire faster.', base: { dmg: 1, cd: 1.1, r: 2.1, chain: 4, air: 1, metal: 1, soft: 1, eye: 1, boost: .1 }, up: [[], [], []] },
+  swift: { name: 'Captain Swift', key: 'Z', rank: 10, cost: 900, rad: .4, hero: 1, act: 'heli', does: 'A jetpack and two pistols. Goes wherever the fighting is.', base: { dmg: 1, cd: .5, r: 2.2, pierce: 2, multi: 2, v: 13, air: 1, eye: 1, metal: 1, spd: 2.6 }, up: [[], [], []] },
+};
+const HEROES = ['dot', 'fuse', 'tonic', 'cog', 'swift'];
+const UNITS = ['rifle', 'nest', 'flame', 'foam', 'mortar', 'sniper', 'tank', 'mine', 'tesla', 'plane', 'heli', 'depot', 'rocket', 'radio'];
+for (const k of UNITS) TOWERS[k].up = TOWERS[k].up.map(p => p.map(u => { const [name, does, cost, eff] = u.split('|'); return { name, does, cost: +cost, eff } }));
+// What a hero learns at each level, to 20.
+const HERO_LEVELS = { dot: { 2: ['Longer reach', 'r+.3'], 3: ['Bigger bang', 'splash+.2 cap+6'], 4: ['Ability: Everybody out', 'abil=out'], 5: ['Throws faster', 'cd*.75'], 6: ['2 damage', 'dmg+1'], 7: ['Bigger bang', 'splash+.2 cap+10'], 8: ['Two grenades', 'multi+1'], 9: ['Throws faster', 'cd*.75'], 10: ['Stronger Everybody out', 'dmg+2'], 11: ['6 damage', 'dmg+2'], 12: ['Ability: All guns', 'abil2=stim r+.5'], 13: ['Three grenades', 'multi+1'], 14: ['Throws faster', 'cd*.7'], 15: ['12 damage', 'dmg+6'], 16: ['Everybody out hits vehicles hard', 'bigdmg+1'], 17: ['Dazes them', 'stun+.4'], 18: ['25 damage', 'dmg+13'], 19: ['Throws faster', 'cd*.7'], 20: ['Field Marshal: 60 damage', 'dmg+35 splash+.4'] },
+  fuse: { 2: ['Bigger bang', 'splash+.15 cap+6'], 3: ['Longer throw', 'r+.5'], 4: ['Ability: Minefield', 'abil=field pow+14 charge=6 life=60'], 5: ['Throws faster', 'cd*.75'], 6: ['4 damage', 'dmg+2'], 7: ['Two bombs', 'cluster+2'], 8: ['Hurts Mudbacks', 'soft live'], 9: ['Throws faster', 'cd*.75'], 10: ['9 damage', 'dmg+5'], 11: ['Dazes them', 'stun+.3'], 12: ['Ability: Barrage', 'abil2=barrage pow+20'], 13: ['Three bombs', 'cluster+1'], 14: ['Double to vehicles', 'bigdmg+.5'], 15: ['20 damage', 'dmg+11'], 16: ['Bigger bang', 'splash+.3 cap+20'], 17: ['Throws faster', 'cd*.7'], 18: ['45 damage', 'dmg+25'], 19: ['Four bombs', 'cluster+1'], 20: ['Master of works: 100 damage', 'dmg+55 bigdmg+1'] },
+  tonic: { 2: ['Longer reach', 'r+.3'], 3: ['Goes through 2 more', 'pierce+2'], 4: ['Ability: Second wind', 'abil=cure pow+15'], 5: ['Two lives a wave', 'heal+1'], 6: ['2 damage', 'dmg+1'], 7: ['Fires faster', 'cd*.75'], 8: ['Hurts anything', 'live soft'], 9: ['They take 1 more', 'mark+1'], 10: ['Two darts', 'multi+1'], 11: ['Slows more', 'slow+.15 slowT+1'], 12: ['Ability: Freeze', 'abil2=freeze'], 13: ['Three lives a wave', 'heal+1'], 14: ['They take 2 more', 'mark+2'], 15: ['6 damage', 'dmg+4'], 16: ['Vehicles too', 'big pow+25'], 17: ['Three darts', 'multi+1'], 18: ['They take 4 more', 'mark+4'], 19: ['Fires faster', 'cd*.6'], 20: ['Surgeon General: 25 damage', 'dmg+19 heal+5'] },
+  cog: { 2: ['Jumps to 2 more', 'chain+2'], 3: ['Longer reach', 'r+.3'], 4: ['Ability: Shockwave', 'abil=emp'], 5: ['Neighbours faster still', 'boost+.05'], 6: ['2 damage', 'dmg+1'], 7: ['Hurts Sparkbugs', 'live'], 8: ['Jumps to 4 more', 'chain+4'], 9: ['Zaps faster', 'cd*.7'], 10: ['5 damage', 'dmg+3'], 11: ['Neighbours faster still', 'boost+.07'], 12: ['Ability: Overtime', 'abil2=over'], 13: ['Longer reach', 'r+.5'], 14: ['Stuns some', 'stun+.25'], 15: ['12 damage', 'dmg+7'], 16: ['Jumps to 10 more', 'chain+10'], 17: ['Zaps faster', 'cd*.7'], 18: ['30 damage', 'dmg+18'], 19: ['Neighbours faster still', 'boost+.1'], 20: ['Chief of works: 70 damage', 'dmg+40 chain+10'] },
+  swift: { 2: ['Flies faster', 'spd+.6'], 3: ['Goes through 2 more', 'pierce+2'], 4: ['Ability: Air strike', 'abil=strike pow+25'], 5: ['Fires faster', 'cd*.75'], 6: ['2 damage', 'dmg+1'], 7: ['Longer reach', 'r+.3'], 8: ['Fires a rocket too', 'rocket+1'], 9: ['Hurts anything', 'soft live'], 10: ['4 damage', 'dmg+2'], 11: ['Fires faster', 'cd*.75'], 12: ['Ability: Gale', 'abil2=gale'], 13: ['Two rockets', 'rocket+1'], 14: ['Hits vehicles harder', 'bigdmg+.5'], 15: ['9 damage', 'dmg+5 pow+150'], 16: ['Rockets hit harder', 'rdmg+30'], 17: ['Goes through 4 more', 'pierce+4'], 18: ['20 damage', 'dmg+11'], 19: ['Four rockets', 'rocket+2'], 20: ['Air Marshal: 40 damage', 'dmg+20 rdmg+60 pow+600'] },
+};
+const ABILS = {
+  rage: { name: 'Hold the trigger', cool: 50, does: 'This unit fires four times as fast for 8 seconds' }, freeze: { name: 'Freeze', cool: 60, does: 'Stops everything for 4 seconds, and slows vehicles' }, barrage: { name: 'Barrage', cool: 55, does: 'Shells rain down on the leaders' }, head: { name: 'Head shot', cool: 45, does: 'One terrible shot at the strongest' }, field: { name: 'Minefield', cool: 60, does: 'Mines all along the road' }, emp: { name: 'Shockwave', cool: 50, does: 'Stuns all, unmasks Sneaks, hits for 20' }, strike: { name: 'Air strike', cool: 60, does: 'Bombers hit every enemy' }, drop: { name: 'Supply drop', cool: 70, does: 'Tokens from the sky' }, stim: { name: 'All guns', cool: 70, does: 'Every unit fires twice as fast for 10 seconds' }, cure: { name: 'Second wind', cool: 75, does: 'Gives lives back' }, over: { name: 'Overtime', cool: 80, does: 'Every other ability is ready again' }, gale: { name: 'Gale', cool: 60, does: 'Blows all of them back down the road' }, out: { name: 'Everybody out', cool: 45, does: 'Dot clears the field of small ones' },
+};
+
+// The Rust: beetles that eat metal. They wear one shell on top of another, and `in` is what is underneath.
+const FOES = {
+  grub: { name: 'Grub', hp: 1, sp: 1, size: .26, note: 'What is left when all the shells are off. Soft and hungry.' },
+  tick: { name: 'Tick', hp: 1, sp: 1.2, in: ['grub'], size: .27, note: 'A Grub in its first shell. Blue, and proud of it.' },
+  weevil: { name: 'Weevil', hp: 1, sp: 1.4, in: ['tick'], size: .285, note: 'Three shells deep, with a drill for a nose.' },
+  hopper: { name: 'Hopper', hp: 1, sp: 1.85, in: ['weevil'], size: .3, note: 'Red, long in the leg and quick.' },
+  skitter: { name: 'Skitter', hp: 1, sp: 2.45, in: ['hopper'], size: .3, note: 'Yellow. Gone if you blink.' },
+  mudback: { name: 'Mudback', hp: 1, sp: 1.5, in: ['skitter', 'skitter'], size: .34, padded: 1, note: 'Caked in wet clay, so blasts do nothing. Two Skitters inside.' },
+  sparkbug: { name: 'Sparkbug', hp: 1, sp: 1.6, in: ['skitter', 'skitter'], size: .32, live: 1, noslow: 1, note: 'Full of lightning. Lightning and foam do nothing to it.' },
+  ironback: { name: 'Ironback', hp: 1, sp: 1, in: ['mudback', 'sparkbug'], size: .34, metal: 1, note: 'Steel plate. Bullets bounce off; fire, blasts and lightning work.' },
+  stag: { name: 'Stag', hp: 4, sp: 1.35, in: ['mudback', 'sparkbug'], size: .36, note: 'Big jaws, thick shell. Takes four hits.' },
+  hornet: { name: 'Hornet', hp: 3, sp: 1.05, size: .3, fly: 1, pay: 3, note: 'Air force. Flies straight at the Lamp, over most ground weapons.' },
+  mender: { name: 'Mender', hp: 6, sp: 1, in: ['hopper'], size: .32, heal: 1, pay: 3, note: 'Field medic. Puts new shells on those around it.' },
+  goliath: { name: 'Goliath', hp: 12, sp: 1.5, in: ['stag', 'stag'], size: .4, note: 'Tough, quick, and there are two Stags inside.' },
+  buggy: { name: 'Scrap buggy', hp: 170, sp: .85, in: ['goliath', 'goliath', 'goliath'], size: .58, big: 1, note: 'Bolted together out of things they ate. Carries three Goliaths.' },
+  crusher: { name: 'Crusher', hp: 700, sp: .52, in: ['buggy', 'buggy', 'buggy'], size: .72, big: 1, note: 'A tank with a roller on the front. Three Buggies inside.' },
+  crawler: { name: 'Land crawler', hp: 3600, sp: .36, in: ['crusher', 'crusher', 'crusher'], size: .9, big: 1, note: 'A furnace the size of a house, on tracks. Three Crushers inside.' },
+  ram: { name: 'The Ram', hp: 1, sp: .36, size: .85, big: 1, boss: .9, charge: 1, pay: 200, note: 'Boss. Puts its head down and charges every few seconds.' },
+  brood: { name: 'Mother Brood', hp: 1, sp: .32, size: .92, big: 1, boss: .9, lays: 'skitter', pay: 250, note: 'Boss. Drops Skitters behind her as she walks.' },
+  volt: { name: 'Stormhorn', hp: 1, sp: .34, size: .9, big: 1, boss: .95, live: 1, tangle: 1, pay: 300, note: 'Boss. Its lightning knocks units out: tap one to wake it. Lightning cannot hurt it.' },
+  king: { name: 'General Corrosion', hp: 1, sp: .33, size: 1, big: 1, boss: 1, tangle: 1, charge: 1, lays: 'stag', pay: 400, note: 'The last boss. Spits rust over units, charges when hurt, and brings Stags.' },
+};
+const WRAP = { grub: 'tick', tick: 'weevil', weevil: 'hopper', hopper: 'skitter' }, CHAIN = ['grub', 'tick', 'weevil', 'hopper', 'skitter'];
+const LAYERS = {}; for (const k in FOES) LAYERS[k] = FOES[k].hp + (FOES[k].in || []).reduce((a, i) => a + LAYERS[i], 0); for (const k in FOES) if (FOES[k].boss) LAYERS[k] = 9999;
+
+// Waves: "kind count gap start", separated by commas. ^ marks Sneaks (camouflaged), + marks Moulters, which grow their shells back.
+const WAVES = `grub 14 .9 0|grub 24 .6 0|grub 18 .6 0,tick 6 .8 5|tick 16 .6 0,grub 14 .4 4|weevil 6 1 0,tick 18 .5 2|weevil 14 .7 0,grub 20 .3 4|hornet 5 1.1 0,tick 20 .4 1|hopper 6 .9 0,weevil 14 .5 2|weevil 28 .4 0|hopper 16 .6 0,hornet 7 .8 3
+skitter 5 .9 0,weevil 20 .4 2|^weevil 10 .7 0,hopper 12 .5 3|skitter 12 .6 0,tick 40 .2 1|ironback 2 2 0,hopper 18 .5 2|mudback 6 .9 0,skitter 10 .5 4|sparkbug 6 .9 0,hopper 22 .35 2|+weevil 14 .7 0,skitter 18 .45 2|ironback 6 1.2 0,hornet 12 .6 3|mudback 12 .6 0,+hopper 14 .5 3|^skitter 14 .5 0,skitter 20 .3 5
+stag 4 1.4 0,mudback 12 .5 2|ironback 12 .8 0,sparkbug 12 .6 4|skitter 60 .18 0|^sparkbug 8 .8 0,mender 4 1.8 0,hopper 40 .2 2|stag 14 .7 0,^+hopper 14 .4 3|mudback 28 .35 0,ironback 10 .8 3|goliath 3 2 0,stag 10 .7 2|^ironback 9 1 0,skitter 46 .18 2|stag 24 .5 0,mender 6 1.2 2|buggy 1 1 0,goliath 5 1.2 4
+goliath 9 .9 0,+skitter 30 .3 3|stag 36 .35 0,hornet 30 .3 4|^goliath 6 1.2 0,mudback 44 .22 2|ironback 34 .4 0,goliath 8 .9 4|buggy 2 5 0,stag 28 .4 2|goliath 22 .55 0|skitter 110 .1 0,buggy 2 6 3|^stag 28 .4 0,goliath 14 .7 4,mender 8 1 1|buggy 4 3.5 0,ironback 36 .35 2|buggy 3 4 0,goliath 14 .7 3
+buggy 6 2.5 0,stag 40 .3 3|goliath 44 .35 0,hornet 50 .18 3|^goliath 20 .6 0,buggy 4 3 3|ironback 80 .17 0,buggy 6 2 4|crusher 1 1 0,buggy 5 3 4|goliath 70 .25 0|buggy 12 1.5 0|crusher 2 9 0,^goliath 24 .5 3|buggy 10 1.4 0,stag 100 .12 2|crusher 3 8 0,buggy 6 2.5 3
++goliath 24 .5 0,^ironback 40 .3 3|buggy 14 1.4 0|crusher 4 6 0,stag 60 .2 3|goliath 90 .2 0,mender 12 .8 0|crusher 5 5 0,buggy 8 2 3|^goliath 50 .3 0,crusher 3 6 6|buggy 24 .9 0|crusher 7 4 0,+goliath 30 .4 2|goliath 120 .15 0,hornet 90 .1 3|crawler 1 1 0,crusher 3 6 6
+buggy 30 .8 0,^goliath 40 .3 4|crusher 9 3.4 0|ironback 150 .1 0,crusher 5 4 5|crawler 1 1 0,buggy 20 1 5|+goliath 100 .2 0,crusher 6 4 4|crusher 12 2.8 0|crawler 2 12 0,^goliath 60 .25 4|buggy 50 .5 0,crusher 6 4 6|goliath 200 .1 0|crawler 3 10 0,crusher 6 4 5
+crusher 18 2.2 0|crawler 3 9 0,buggy 40 .6 4|^goliath 150 .14 0,crawler 2 9 5|crusher 24 1.8 0|crawler 5 7 0|buggy 90 .35 0,crawler 3 8 4|crawler 6 6 0,crusher 10 3 4|goliath 300 .08 0,crusher 16 2 3|crawler 8 5 0|crawler 8 4.5 0,crusher 16 2 5`.split(/[|\n]/).map(w => w.split(',').map(g => { const [k, n, gap, at] = g.split(' '); return { k: k.replace(/[\^+]/g, ''), sneak: k.includes('^'), darn: k.includes('+'), n: +n, gap: +gap, at: +at } }));
+const BOSSES = ['ram', 'brood', 'volt', 'king'];
+// plan (missions, daily): { from, boss }. The boss comes with a wave from a little earlier.
+function makeWave(n, total, boss = 'king', plan) {
+  const at = n + (plan ? plan.from - Math.round(Math.max(0, 5 - n) * plan.from / 11) : 0), // missions start gently
+     lead = plan ? plan.boss : boss;
+  if (n === total && lead) return [{ k: lead, n: 1, gap: 1, at: 5 }, ...WAVES[Math.min(at - 4 - (at > 70 ? 6 : 0), WAVES.length - 1)]];
+  if (at <= WAVES.length) return WAVES[at - 1];
+  const m = at - WAVES.length, g = [{ k: 'crawler', n: 6 + m * 2, gap: 5 / (1 + m * .15), at: 0 }, { k: 'crusher', n: 10 + m * 3, gap: 2, at: 2 }, { k: 'goliath', n: 60 + m * 8, gap: .2, at: 3, sneak: m % 2 === 0, darn: m % 3 === 0 }];
+  if (m % 5 === 0) g.push({ k: BOSSES[(m / 5 - 1) % 4], n: 1 + (m / 20 | 0), gap: 9, at: 6 });
+  return g;
+}
+
+// Maps nobody has seen before, made from a number. The same number always makes the same map.
+const seeded = s => { s = (s >>> 0) % 2147483646 + 1; return () => { s = s * 16807 % 2147483647; return (s - 1) / 2147483646 } };
+const GEN_LOOK = { yard: ['crates', 'hut', 'barrel', 'sandbags'], grass: ['tree', 'bush', 'rock', 'tree'], desert: ['cactus', 'rock', 'wreck', 'hedgehog'], snow: ['pine', 'pine', 'rock', 'hedgehog'], city: ['ruin', 'wreck', 'lamp', 'sandbags'], jungle: ['palm', 'fern', 'rock', 'palm'], bunker: ['crates', 'barrel', 'boiler', 'crates'], foundry: ['ingots', 'boiler', 'barrel', 'hedgehog'] };
+const GEN_A = ['Copper', 'Lonely', 'Whistling', 'Salt', 'Crooked', 'Empty', 'Tin', 'Windy', 'Broken', 'Silent', 'Upper', 'Lower', 'Old', 'Burnt'], GEN_B = ['Hill', 'Cross', 'Junction', 'Hollow', 'Post', 'Gate', 'Bend', 'Yard', 'Ridge', 'Corner', 'Field', 'Mill'];
+function randomMap(seed) {
+  const r = seeded(seed), pick = a => a[r() * a.length | 0], X = [1, 3.4, 5.8, 8.2, 10.6, 12.6], Y = [.7, 3, 5.2, 7.4], theme = pick(Object.keys(GEN_LOOK)); let way;
+  for (let go = 0; go < 4000 && !way; go++) { // a wander over a coarse grid that never crosses itself
+    let x = 0, y = r() * 4 | 0; const seen = new Set([x + ',' + y]), w = [[x, y]], want = 12 + (r() * 5 | 0);
+    while (w.length < want) { const o = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < 6 && b < 4 && !seen.has(a + ',' + b)); if (!o.length) break; [x, y] = pick(o); seen.add(x + ',' + y); w.push([x, y]) }
+    if (w.length === want && x > 1) { const run = w.reduce((n, p, i) => i > 1 && (p[0] - w[i - 1][0] !== w[i - 1][0] - w[i - 2][0] || p[1] - w[i - 1][1] !== w[i - 1][1] - w[i - 2][1]) ? n + 1 : n, 0); if (run >= 5) way = w }
+  }
+  const p = way.map(([a, b]) => [X[a], Y[b]]), pts = [[-1, p[0][1]], ...p].filter((q, i, a) => !(i && i < a.length - 1 && (a[i - 1][0] === q[0]) === (q[0] === a[i + 1][0]) && (a[i - 1][1] === q[1]) === (q[1] === a[i + 1][1]))), props = [];
+  const far = (x, y) => p.every((q, i) => { const a = i ? p[i - 1] : [-1, q[1]], dx = q[0] - a[0], dy = q[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) > .95 });
+  for (let i = 0; i < 300 && props.length < 8; i++) { const x = +(r() * 13).toFixed(1), y = +(r() * 8.4 - .2).toFixed(1), edge = x < .8 || x > 12.2 || y < .4 || y > 7.6; if ((edge || r() < .12) && far(x, y) && props.every(q => Math.hypot(q[1] - x, q[2] - y) > 1.4)) props.push([pick(GEN_LOOK[theme]), x, y]) }
+  return { name: pick(GEN_A) + ' ' + pick(GEN_B), theme, level: 'Unknown', bend: .5 + r() * .7, boss: pick(BOSSES), paths: [pts], props, seed };
+}
+// Today's battle: a new map, two twists and a boss. Everybody gets the same one.
+const dayNo = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+function dailyPlan(day) {
+  const r = seeded(day * 7919 + 13), keys = Object.keys(MODS), a = keys[r() * keys.length | 0]; let b; do b = keys[r() * keys.length | 0]; while (b === a);
+  return { gen: 100000 + day * 31, mods: [a, b], plan: { from: 6 + (r() * 6 | 0), boss: BOSSES[r() * 4 | 0], hp: 3000, waves: 25, cash: 2600 }, daily: day };
+}
+// Medals for doing particular things. n: how many it takes.
+const MEDALS = [
+  { id: 'pops', name: 'Shell collector', does: 'Break 10,000 shells', n: 10000 }, { id: 'pops2', name: 'Scrap merchant', does: 'Break 250,000 shells', n: 250000 },
+  { id: 'boss', name: 'Giant killer', does: 'Beat 5 bosses', n: 5 }, { id: 'boss2', name: 'Boss of bosses', does: 'Beat all four kinds of boss', n: 4 },
+  { id: 'five', name: 'Top of the tree', does: 'Take a unit to step 5', n: 1 }, { id: 'five2', name: 'Full museum', does: 'Buy 15 different step 5 upgrades', n: 15 },
+  { id: 'heroes', name: 'Good company', does: 'Win with every hero', n: 5 }, { id: 'clean', name: 'Not a scratch', does: 'Win 5 battles without losing a life', n: 5 },
+  { id: 'daily', name: 'Regular', does: 'Win 7 daily battles', n: 7 }, { id: 'camp', name: 'Stand easy', does: 'Finish the campaign', n: 12 },
+  { id: 'deep', name: 'Night shift', does: 'Reach wave 100 in an endless battle', n: 100 }, { id: 'duo', name: 'Two is a crowd', does: 'Win a battle with a friend', n: 1 },
+  { id: 'hard', name: 'Hard as nails', does: 'Win 3 maps on Hard', n: 3 }, { id: 'abil', name: 'Button pusher', does: 'Use 200 abilities', n: 200 },
+];
+
+// Lasting upgrades, bought with stars.
+const PERKS = [
+  { id: 'float', name: 'Bigger war chest', does: 'Start with 100 more tokens', cost: 2, max: 3 },
+  { id: 'pegs', name: 'Recruiting drive', does: 'Riflemen and Gun nests cost 10% less', cost: 2, max: 2 },
+  { id: 'wash', name: 'Forward spotters', does: 'Artillery is ready 15% sooner', cost: 3, max: 3 },
+  { id: 'spin', name: 'Bigger fans', does: 'Fall back is ready 15% sooner', cost: 3, max: 3 },
+  { id: 'dot', name: 'Strong tea', does: 'Heroes start one level higher', cost: 3, max: 3 },
+  { id: 'far', name: 'Better maps', does: 'Every unit reaches 4% further', cost: 4, max: 2 },
+  { id: 'back', name: 'Receipts kept', does: 'Selling gives back 5% more', cost: 2, max: 2 },
+  { id: 'luck', name: 'Reserves', does: '25 more lives', cost: 5, max: 2 },
+];
+const RANK_XP = [0, 0, 250, 700, 1400, 2400, 3800, 5600, 8000, 11000, 15000, 20000, 26000, 34000, 44000, 56000, 70000, 90000];
+const RANKS = ['', 'Recruit', 'Private', 'Lance Corporal', 'Corporal', 'Sergeant', 'Staff Sergeant', 'Sergeant Major', 'Lieutenant', 'Captain', 'Major', 'Lieutenant Colonel', 'Colonel', 'Brigadier', 'Major General', 'Lieutenant General', 'General', 'Field Marshal'];
