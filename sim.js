@@ -108,12 +108,13 @@ function startWave(G) {
   G.wave++; G.active = true;
   let pay = 0; for (const t of G.tw) { t.fresh = false; if (t.s.pay) pay += t.s.pay } let rate = 0; for (const t of G.tw) rate = Math.max(rate, t.s.rate || 0); pay += Math.min(300, G.tokens * rate);
   G.drip = pay; G.dripT = pay ? 1 : 0;
-  for (const g of makeWave(G.wave, G.total, G.map.boss, G.plan)) { const n = FOES[g.k].boss ? g.n : Math.round(g.n * (G.wave < 6 && !G.plan ? 1 : 1 + (G.diff.crowd - 1) * Math.min(1, (G.wave + G.wave0) / 20))), gap = g.gap * g.n / n; for (let i = 0; i < n; i++) G.queue.push({ t: G.t + g.at + i * gap, k: g.k, p: i % G.paths.length, sneak: g.sneak, darn: g.darn || G.moult }) }
+  G.bosses = 0;
+  for (const g of makeWave(G.wave, G.total, G.map.boss, G.plan)) { if (FOES[g.k].boss) G.bosses += g.n; const n = FOES[g.k].boss ? g.n : Math.round(g.n * (G.wave < 6 && !G.plan ? 1 : 1 + (G.diff.crowd - 1) * Math.min(1, (G.wave + G.wave0) / 20))), gap = g.gap * g.n / n; for (let i = 0; i < n; i++) G.queue.push({ t: G.t + g.at + i * gap, k: g.k, p: i % G.paths.length, sneak: g.sneak, darn: g.darn || G.moult }) }
   G.queue.sort((a, b) => a.t - b.t); G.ev.push({ e: 'wave' }); if (G.train) Object.assign(G.train, { t: 9, run: 0 }); return true;
 }
 function setKind(G, e, k) {
   const f = FOES[k]; e.k = k; e.f = f;
-  const w = G.wave + G.wave0; let hp = f.hp; if (f.boss) hp = f.boss * G.diff.boss * (G.wave > G.total ? 1.5 ** ((G.wave - G.total) / 10) : 1); if (f.big && !f.boss) hp *= 1 + Math.max(0, Math.min(w, 70) - 40) * .025; if (f.big && w > 80) hp *= 1.07 ** (w - 80);
+  const w = G.wave + G.wave0; let hp = f.hp; if (f.boss) hp = f.boss * G.diff.boss * (G.wave > G.total ? 1.5 ** ((G.wave - G.total) / 10) : 1); if (f.big && !f.boss) hp *= 1 + Math.max(0, Math.min(w, 70) - 40) * .025; if (f.big && w > 80) hp *= 1.07 ** (Math.min(w, 110) - 80) * 1.03 ** Math.max(0, w - 110); if (f.boss) hp *= Math.min(1, 2 / (G.bosses || 1)); // deep waves: a full map cannot grow at 7% a wave for ever, and three bosses share the strength of two
   e.hp = e.max = hp; e.tick = f.boss ? 5 : 1.5; e.under = 0;
 }
 function spawn(G, k, p, d = 0, sneak = false, darn = false) {
