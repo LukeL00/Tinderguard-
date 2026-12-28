@@ -6,7 +6,7 @@ import { Recorder, Player } from './replay.js';
 const $ = id => document.getElementById(id), KEY = 'tinderguard', LAST = 'tin-bastion', OLD = 'thirteen-socks', clampN = (v, a, b) => Math.max(a, Math.min(b, v)), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, num = n => Math.floor(n).toLocaleString('en-GB');
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } };
 const save = Object.assign({ xp: 0, stars: {}, medals: {}, perks: {}, run: null, best: {}, camp: {}, daily: { last: 0, streak: 0, best: 0, wins: 0 }, n: { pops: 0, boss: 0, kinds: {}, five: {}, heroes: {}, clean: 0, deep: 0, duo: 0, hard: {}, abil: 0 }, got: {}, name: '', seen3: 0, cats: null, maps: [], school: {}, fails: {}, hints: {}, duo: null, opts: {} }, read(KEY) || read(LAST) || (o => o ? { xp: o.xp || 0, stars: o.stars || {}, medals: o.medals || {}, perks: o.perks || {}, best: o.best || {}, seen3: o.seen3 } : {})(read(OLD))); // progress from when the game had its earlier names carries over
-save.opts = Object.assign({ fx: .7, mus: .45, auto: false, gfx: 'auto', fps: false, shake: true, buzz: true, voice: true, hero: 'dot', level: null }, save.opts);
+save.opts = Object.assign({ fx: .7, mus: .45, auto: false, gfx: 'auto', fps: false, shake: true, buzz: true, voice: true, hero: 'dot', sharp: false }, save.opts);
 if (save.run && save.run.v !== 3) save.run = null;
 // own: cats, hats and outfits found. wear: what each cat has on. out: cats that stay at home. gifts: presents to open
 save.cats = Object.assign({ own: {}, wear: {}, out: {}, gifts: Math.min(6, Object.keys(save.camp).length) }, save.cats);
@@ -25,23 +25,30 @@ const count = o => Object.keys(o).length, medalNow = { pops: () => save.n.pops, 
 function medals() { for (const m of MEDALS) if (!save.got[m.id] && medalNow[m.id]() >= m.n) { save.got[m.id] = 1; store(); Sound.play('up'); toast(`Medal: ${m.name}. 2 stars for headquarters`) } }
 
 /* ---------- graphics that look after themselves ---------- */
-const TIERS = ['Low', 'Medium', 'High', 'Ultra'], touch = matchMedia('(pointer:coarse)').matches, dprOf = q => [1.5, 2, 2.25, 2.5][q];
-const gov = { t: 0, n: 0, good: 0, bad: 0, tier: 1, top: 3, fps: 60, budget: 16.7, probe: null,
-  start() { const o = save.opts; this.tier = o.gfx === 'auto' ? o.level ?? (touch ? 1 : 2) : +o.gfx; view.scale = 1; this.t = this.n = this.good = this.bad = 0; view.quality(this.tier) },
+const TIERS = ['Low', 'Medium', 'High', 'Ultra'], touch = matchMedia('(pointer:coarse)').matches, dots = devicePixelRatio || 1;
+// A ladder of [effects, dots drawn for each point of the screen], from the lightest to the best. Dots matter most: fewer
+// than the screen has looks blurry, so effects go first and the picture itself last.
+const gov = { t: 0, n: 0, good: 0, bad: 0, tier: 1, dpr: 1, rung: 0, top: 0, steps: [], fps: 60, budget: 16.7, probe: null,
+  ladder() {
+    const o = save.opts, q = +o.gfx, all = o.gfx !== 'auto' ? (o.sharp ? [3] : [1.5, 2, 2.5, 3]).map(d => [q, d]) : o.sharp ? [[0, 3], [1, 3], [2, 3]] : [[0, touch ? 1 : .7], [0, 1.5], [0, 2], [1, 2], [1, 2.5], [2, 2.5], [2, 3]];
+    return all.map(([q, d]) => [q, Math.min(d, dots)]).filter((a, i, l) => !i || a[0] !== l[i - 1][0] || a[1] !== l[i - 1][1])
+  },
+  start() { const o = save.opts, l = this.steps = this.ladder(); this.top = l.length - 1; this.t = this.n = this.good = this.bad = 0; this.probe = null; let r = o.gfx !== 'auto' || o.sharp ? this.top : l.findIndex(a => a[0] === (touch ? 1 : 2) && a[1] >= Math.min(2.5, dots)); if (o.rung && o.rung[0] === this.key()) r = o.rung[1]; this.set(r, true) },
+  key() { return `${save.opts.gfx}${save.opts.sharp ? 's' : ''}${this.steps.length}` },
   // Battery savers hold every page to 30 frames a second, and simpler graphics cannot change that. So before lowering
   // anything, stop drawing for a moment: if the frames are still slow, it is the phone's own limit, not our work.
   check(ms) { this.probe.push(ms); if (this.probe.length < 14) return; const l = this.probe.slice(4).sort((a, b) => a - b), slow = this.slow; this.probe = null; this.t = this.n = 0; this.budget = l[5] > 25 ? 33.4 : 16.7; if (slow > this.budget * 1.38) this.lower() },
-  lower() { if (save.opts.gfx === 'auto' && view.scale < .9 && this.tier) { this.top = this.tier - 1; this.set(this.tier - 1) } else if (view.scale > .7) { view.scale = Math.max(.7, view.scale * .87); layout() } },
+  lower() { if (this.rung) { this.top = this.rung - 1; this.set(this.top) } },
   frame(ms) {
-    if (ms > 400) return; this.t += ms; this.n++; if (this.t < 1000) return; const avg = this.t / this.n; this.fps = 1000 / avg; this.t = this.n = 0; if (save.opts.fps) $('fps').textContent = Math.round(this.fps) + ' fps' + (save.opts.gfx === 'auto' ? ', ' + TIERS[this.tier].toLowerCase() : ''); if (mode !== 'play' || paused || !G) return;
-    if (avg > this.budget * 1.38) { this.good = 0; if (++this.bad < 2) return; this.bad = 0; this.slow = avg; if (this.tier || view.scale > .7) this.probe = [] }
-    else { this.bad = 0; if (avg < 18 && ++this.good > 10) { this.good = 0; this.budget = 16.7; if (view.scale < 1) { if (!this.tried) { this.tried = 1; view.scale = Math.min(1, view.scale / .87); layout() } } else if (save.opts.gfx === 'auto' && this.tier < Math.min(2, this.top)) this.set(this.tier + 1) } } },
-  set(q) { this.tier = q; view.scale = 1; save.opts.level = q; store(); view.quality(q); layout() } };
+    if (ms > 400) return; this.t += ms; this.n++; if (this.t < 1000) return; const avg = this.t / this.n; this.fps = 1000 / avg; this.t = this.n = 0; if (save.opts.fps) $('fps').textContent = `${Math.round(this.fps)} fps, ${TIERS[this.tier].toLowerCase()}, sharpness ${Math.round(this.dpr / dots * 100)}%`; if (mode !== 'play' || paused || !G) return;
+    if (avg > this.budget * 1.38) { this.good = 0; if (++this.bad < 2) return; this.bad = 0; this.slow = avg; if (this.rung) this.probe = [] }
+    else { this.bad = 0; if (avg < 18) this.budget = 16.7; if (avg < this.budget * 1.08 && ++this.good > 6) { this.good = 0; if (this.rung < this.top) this.set(this.rung + 1) } } }, // a battery saver's steady 30 counts as good too
+  set(r, first) { const l = this.steps; this.rung = r = clampN(r, 0, l.length - 1); [this.tier, this.dpr] = l[r]; if (!first) { save.opts.rung = [this.key(), r]; store() } view.quality(this.tier); if (!first) layout() } };
 
 /* ---------- layout ---------- */
 function layout() {
   W = innerWidth; H = innerHeight; const p = H > W, turned = p !== P; P = p; const b = document.body.classList; b.toggle('port', P); b.toggle('land', !P); b.toggle('tall', P && H >= 760);
-  document.documentElement.style.setProperty('--sw', clampN(W * .2, 196, 236) + 'px'); const d = Math.min(devicePixelRatio || 1, dprOf(view.q)); ov.width = W * Math.min(devicePixelRatio || 1, 2.5); ov.height = H * Math.min(devicePixelRatio || 1, 2.5); view.size(W, H, d);
+  document.documentElement.style.setProperty('--sw', clampN(W * .2, 196, 236) + 'px'); const d = Math.min(dots, 3); ov.width = Math.round(W * d); ov.height = Math.round(H * d); view.size(W, H, gov.dpr);
   if (mode === 'play') {
     const top = $('hud').offsetHeight, s = $('side'), r = P ? 0 : s.offsetWidth, bot = P ? s.offsetHeight : 0; $('hud').style.right = r + 'px'; field = [0, top, W - r, H - top - bot];
     view.setMap(G, P); view.fit(4, top - 2, W - r - 8, H - top - bot); $('tip').style.top = top + 6 + 'px'; $('tip').style.left = (W - r) / 2 + 'px'; const sw = Math.min(W - r - 16, 470); $('say').style.cssText = `top:${top + 6}px;left:${(W - r - sw) / 2}px;width:${sw}px`; if (sel) inspect();
@@ -255,8 +262,8 @@ function book() {
 }
 function settings(back) {
   const c = el('div', 'card'), o = save.opts; c.append(el('h2', '', 'Settings')); const range = (id, t, k) => { const l = el('label', 'set'), i = el('input'); i.type = 'range'; i.id = id; i.min = 0; i.max = 1; i.step = .05; i.value = o[k]; i.oninput = () => { o[k] = +i.value; Sound.start(); Sound.set({ [k]: o[k] }); store() }; l.append(el('span', '', t), i); return l }, check = (id, t, k, fn) => { const l = el('label', 'set'), i = el('input'); i.type = 'checkbox'; i.id = id; i.checked = o[k]; i.onchange = () => { o[k] = i.checked; store(); fn && fn() }; l.append(el('span', '', t), i); return l };
-  const g = el('label', 'set'), q = el('select'); q.id = 's-gfx'; for (const [v, t] of [['auto', 'Automatic'], ...TIERS.map((t, i) => ['' + i, t])]) { const e = el('option', '', t); e.value = v; q.append(e) } q.value = o.gfx; q.onchange = () => { o.gfx = q.value; o.level = null; gov.top = 3; store(); gov.start(); view.mapId = null; layout() }; g.append(el('span', '', 'Graphics'), q);
-  c.append(range('s-fx', 'Sound effects', 'fx'), range('s-mus', 'Music', 'mus'), g, el('p', 'small', 'Automatic picks the best your device can keep smooth.'), check('s-fps', 'Show the frame rate', 'fps', () => { $('fps').hidden = !o.fps }), check('s-shake', 'Shake the picture on big blasts', 'shake'), check('s-voice', 'Voices', 'voice'), ...(navigator.vibrate ? [check('s-buzz', 'Buzz on big blasts', 'buzz', () => buzz(40))] : []), check('s-auto', 'Start the next wave by itself', 'auto'), btn('Done', back, 'main'), ...(G ? [] : [btn('Move progress to another phone', () => more.backup(() => settings(back)))]), el('p', 'small', 'Made with three.js, postprocessing, N8AO, cannon-es, FastNoiseLite and webgl-noise.' + (window.TB_SITE ? ' Friend battles use PeerJS.' : ''))); screen(c, true);
+  const g = el('label', 'set'), q = el('select'); q.id = 's-gfx'; for (const [v, t] of [['auto', 'Automatic'], ...TIERS.map((t, i) => ['' + i, t])]) { const e = el('option', '', t); e.value = v; q.append(e) } q.value = o.gfx; q.onchange = () => { o.gfx = q.value; store(); gov.start(); view.mapId = null; layout() }; g.append(el('span', '', 'Graphics'), q);
+  c.append(range('s-fx', 'Sound effects', 'fx'), range('s-mus', 'Music', 'mus'), g, el('p', 'small', 'Automatic picks the best your device can keep smooth.'), check('s-sharp', 'Always the sharpest picture', 'sharp', () => { gov.start(); layout() }), check('s-fps', 'Show speed and sharpness', 'fps', () => { $('fps').hidden = !o.fps }), check('s-shake', 'Shake the picture on big blasts', 'shake'), check('s-voice', 'Voices', 'voice'), ...(navigator.vibrate ? [check('s-buzz', 'Buzz on big blasts', 'buzz', () => buzz(40))] : []), check('s-auto', 'Start the next wave by itself', 'auto'), btn('Done', back, 'main'), ...(G ? [] : [btn('Move progress to another phone', () => more.backup(() => settings(back)))]), el('p', 'small', 'Made with three.js, postprocessing, N8AO, cannon-es, FastNoiseLite and webgl-noise.' + (window.TB_SITE ? ' Friend battles use PeerJS.' : ''))); screen(c, true);
 }
 /* ---------- with a friend ---------- */
 const duoHooks = { name: () => save.name, setName: v => { save.name = cleanName(v); store(); return save.name }, hero: heroNow, heroRow, el, btn, head, screen, home: () => { duo = null; if (G) leave(home); else home() }, maps, apply, G: () => G, busy: () => G && G.active, toast, tip,
