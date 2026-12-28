@@ -27,6 +27,7 @@ function newGame(mi, di, mode = 'std', perks = {}, rnd = Math.random, x = {}) {
   const map = x.own && ownMap(x.own) || (x.gen ? randomMap(x.gen) : MAPS[mi]), mods = (x.mods || []).map(k => MODS[k]), mul = k => mods.reduce((a, m) => a * (m[k] || 1), 1), any = k => mods.some(m => m[k]), D0 = DIFFS[di], diff = { ...D0, speed: D0.speed * mul('speed'), crowd: D0.crowd * mul('crowd'), boss: x.plan && x.plan.hp || D0.boss, waves: x.plan ? x.plan.waves : D0.waves }, m = MODES[mode], turn = p => m.rev ? [...p].reverse() : p;
   const lives = m.lives || Math.round((diff.lives + 25 * (perks.luck || 0)) * mul('lives'));
   const G = { mi, di, mode, map, diff, rnd, perks, x, heroes: x.heroes || ['dot'], range: mul('range'), upg: mul('upg'), nosell: any('nosell'), moult: any('darn'), quick: any('hero'), plus: any('plus') ? 1 : 0, cheapK: Object.assign({}, ...mods.map(m => m.cheap || {})), tokens: Math.round((x.plan && x.plan.cash || 650) * mul('cash')) + 100 * (perks.float || 0), lives, maxLives: lives, wave: 0, total: diff.waves, active: false, over: null, endless: false, t: 0,
+    did: {}, leak: {}, clinks: {}, boons: {}, guard: 0, rich: 0, eco: 0, mail: [],
     en: [], tw: [], shots: [], puddles: [], mines: [], queue: [], later: [], ev: [], id: 1, pops: 0, stim: 0, cool: { wash: 0, spin: 0 } };
   let paths = map.paths.map(turn);
   if (m.rev) paths = paths.map(p => { const [a, b] = p.slice(-2); return b[0] < 0 ? [...p.slice(0, -1), [.2, b[1]]] : p }); // the basket moves to the old way in
@@ -40,9 +41,10 @@ function newGame(mi, di, mode = 'std', perks = {}, rnd = Math.random, x = {}) {
   return G;
 }
 const EDGE = .15, ROAD = .42, radOf = k => TOWERS[k].rad;
+const deepWater = m => !!m.wet && m.theme !== 'lava'; // where a submarine can go
 function canBuild(G, x, y, k = 'rifle') {
   const R = radOf(k);
-  if (x < -EDGE || y < -EDGE || x > COLS - 1 + EDGE || y > ROWS - 1 + EDGE || y < (G.map.wet ?? -9)) return false;
+  if (x < -EDGE || y < -EDGE || x > COLS - 1 + EDGE || y > ROWS - 1 + EDGE ) return false; const wet = G.map.wet ?? -9; if (TOWERS[k].sea ? !deepWater(G.map) || y > .62 : y < wet) return false;
   for (const e of G.ends) if (dist(x, y, ...e) < .65 + R) return false;
   if (G.map.train && Math.abs(x - G.map.train.at) < .42 + R) return false; if (G.map.cut && Math.abs(x - G.map.cut.at) < G.map.cut.w / 2 + R) return false;
   for (const q of G.tricks) if (dist(x, y, q.x, q.y) < (q.kind === 'keg' ? .2 : .7) + R) return false;
@@ -62,12 +64,18 @@ function patch(s, eff) {
   if (!l) parsed.set(eff, l = eff.split(' ').map(e => { const m = /^(\w+)([+*=])(.+)$/.exec(e); return m ? [m[1], m[2], m[2] === '=' ? m[3] : +m[3]] : [e, '+', 1] }));
   for (const [k, op, v] of l) if (op === '*') s[k] *= v; else if (op === '=') s[k] = v; else s[k] = (s[k] || 0) + v;
 }
+function harder(s, f) { for (const k of ['dmg', 'burn', 'bomb', 'blow', 'scorch']) if (s[k]) s[k] *= f; if (s.rocket) s.rdmg = (12 + (s.rdmg || 0)) * f - 12 }
+function grow(s, n) { // what a giant is worth: a bit more than the three it is made of
+  for (let i = 0; i < n; i++) { harder(s, 4); for (const [k, f] of [['pierce', 1.6], ['cap', 1.8], ['pay', 3.6], ['heal', 3], ['mark', 2], ['give', 1.35], ['plus', 2], ['splash', 1.12], ['chain', 1.5], ['charge', 2], ['slowT', 1.3], ['pow', s.pay ? 3 : 4]]) if (s[k]) s[k] *= f; if (s.r < 50) s.r *= 1.12; if (!s.dmg && s.cd) s.cd *= .7 }
+  for (const k of ['pierce', 'cap', 'chain', 'charge']) if (s[k]) s[k] = Math.round(s[k]);
+}
 function refresh(G, t) { // work out a unit's numbers from its upgrades and any command post nearby
   const def = TOWERS[t.k], s = { ...def.base };
-  if (def.hero) for (let l = 2; l <= t.lvl; l++) patch(s, HERO_LEVELS[t.k][l][1]);
+  if (def.hero) for (let l = 2; l <= t.lvl; l++) patch(s, HERO_LEVELS[t.k][l][1]), PICK_AT.forEach((at, i) => { if (at === l && t.pk && t.pk[i] != null) patch(s, HERO_PICKS[t.k][i][t.pk[i]][2]) });
   else def.up.forEach((path, i) => { for (let j = 0; j < t.up[i]; j++) patch(s, path[j].eff) });
   s.give = s.boost || 0; s.boost = 0; if (s.r < 50) s.r *= (1 + .04 * (G.perks.far || 0)) * G.range; if (G.plus && s.dmg) s.dmg += G.plus; t.off = 0;
   if (s.gun) { s.dmg = s.gun; s.cd = .5; s.pierce = 3; s.multi = 1; s.v = 13; s.air = s.metal = s.eye = 1 }
+  if (t.big) grow(s, t.big); const b = G.boons; if (b.powder) harder(s, 1.15 ** b.powder); if (b.drill && s.cd) s.cd *= .91 ** b.drill; if (b.reach && s.r < 50) s.r *= 1.08 ** b.reach;
   for (const r of G.tw) if (r !== t && r.s0 && (t.k !== 'radio') && dist(r.x, r.y, t.x, t.y) <= r.s0.r) {
     const a = r.s0; s.boost = Math.max(s.boost, a.give); if (r.k !== 'radio') continue; t.off = Math.max(t.off, a.off || 0);
     s.plus = Math.max(s.plus || 0, a.plus || 0); if (a.seer) s.eye = 1; if (a.all) s.metal = s.soft = s.live = 1; if (a.far) s.farther = Math.max(s.farther || 0, a.far);
@@ -75,7 +83,7 @@ function refresh(G, t) { // work out a unit's numbers from its upgrades and any 
   if (s.plus && s.dmg != null && t.k !== 'radio') s.dmg += s.plus; if (s.farther && s.r < 50) s.r *= 1 + s.farther;
   t.s = s;
 }
-function refreshAll(G) { for (const r of G.tw) { r.s0 = null; if (r.k === 'radio' || r.k === 'depot' || TOWERS[r.k].aid) { refresh(G, r); r.s0 = r.s } } for (const t of G.tw) refresh(G, t); G.cheap = Math.max(0, ...G.tw.map(t => t.s.cheap || 0)); G.reveal = G.tw.some(t => t.s.reveal && t.k === 'plane') }
+function refreshAll(G) { for (const r of G.tw) { r.s0 = null; if (r.k === 'radio' || r.k === 'depot' || TOWERS[r.k].aid) { refresh(G, r); r.s0 = r.s } } for (const t of G.tw) refresh(G, t); G.cheap = Math.max(0, ...G.tw.map(t => t.s.cheap || 0)); G.reveal = G.tw.some(t => t.s.reveal && t.s.spd); G.coolK = .8 ** (G.boons.quick || 0) }
 const nice = n => Math.round(n / 5) * 5;
 const priceOf = (G, k) => nice(TOWERS[k].cost * G.diff.price * (G.cheapK[k] || 1) * (1 - (G.cheap || 0)) * (k === 'rifle' || k === 'nest' ? 1 - .1 * (G.perks.pegs || 0) : 1));
 function pathOpen(t, i) { // Bloons-style crosspathing: one path to 5, one to 2, one shut
@@ -85,14 +93,14 @@ function pathOpen(t, i) { // Bloons-style crosspathing: one path to 5, one to 2,
 function upCost(G, t, i) { const p = TOWERS[t.k].up[i]; return !p.length || !pathOpen(t, i) ? null : nice(p[t.up[i]].cost * G.upg * G.diff.price * (1 - (G.cheap || 0)) * (1 - (t.off || 0))) }
 function sellBack(G) { let m = .7 + .05 * (G.perks.back || 0), e = 0; for (const t of G.tw) e = Math.max(e, t.s.sell || 0); return Math.min(m + e, .95) }
 const refund = (G, t) => t.fresh && !G.active ? t.spent : Math.floor(t.spent * sellBack(G));
-const allowed = (G, k) => TOWERS[k].hero ? G.heroes.includes(k) : !MODES[G.mode].only || MODES[G.mode].only.includes(k);
+const allowed = (G, k) => TOWERS[k].sea && !deepWater(G.map) ? false : TOWERS[k].hero ? G.heroes.includes(k) : !MODES[G.mode].only || MODES[G.mode].only.includes(k);
 
 // look: what a cat looks like, [coat, hat, outfit]
 function build(G, k, x, y, force, look) {
   const cost = priceOf(G, k);
   if (G.over || !allowed(G, k) || (G.tokens < cost && !force) || !canBuild(G, x, y, k) || (TOWERS[k].hero && G.tw.some(t => t.k === k))) return null;
   G.tokens -= cost;
-  const t = { id: G.id++, n: G.tn = (G.tn || 0) + 1, k, x, y, up: [0, 0, 0], lvl: TOWERS[k].hero ? 1 + (G.perks.dot || 0) : 0, cd: .2, spent: cost, fresh: true, aim: TOWERS[k].aim || 'first', fire: 9, tangle: 0, pops: 0, born: G.t, ac: {}, rage: 0, fx: x, fy: y, pa: G.id * 1.7, bcd: 1, rcd: 1 };
+  const t = { id: G.id++, n: G.tn = (G.tn || 0) + 1, k, x, y, up: [0, 0, 0], lvl: TOWERS[k].hero ? 1 + (G.perks.dot || 0) : 0, cd: .2, spent: cost, fresh: true, aim: TOWERS[k].aim || 'first', fire: 9, tangle: 0, pops: 0, did: 0, big: 0, born: G.t, ac: {}, rage: 0, fx: x, fy: y, pa: G.id * 1.7, bcd: 1, rcd: 1 };
   if (k === 'sniper') { t.cat = look || [nextCat(G), 0, 0]; G.cats = (G.cats || 0) + 1 }
   G.tw.push(t); refreshAll(G); G.ev.push({ e: 'build', x, y, k, id: t.id }); return t;
 }
@@ -100,6 +108,35 @@ function upgrade(G, t, i, force) {
   const c = upCost(G, t, i); if (G.over || c == null || (G.tokens < c && !force)) return false;
   G.tokens -= c; t.spent += c; t.up[i]++; refreshAll(G); G.ev.push({ e: 'up', x: t.x, y: t.y, n: t.up[i], k: t.k, i }); return true;
 }
+/* ---------- giants, and one press for a whole kind ---------- */
+const done5 = t => t.up.some(n => n > 4), kin = (G, t) => G.tw.filter(o => o !== t && o.k === t.k && (o.big || 0) === (t.big || 0) && done5(o));
+const canGrow = (G, t) => !TOWERS[t.k].hero && done5(t) && (t.big || 0) < 2;
+function merge(G, t) { // the two nearest of its kind step into it, and their ground is free again
+  if (G.over || !canGrow(G, t)) return false; const l = kin(G, t).sort((a, b) => dist(a.x, a.y, t.x, t.y) - dist(b.x, b.y, t.x, t.y) || a.n - b.n).slice(0, 2); if (l.length < 2) return false;
+  for (const o of l) { t.spent += o.spent; t.pops += o.pops; t.did += o.did; G.tw.splice(G.tw.indexOf(o), 1) } t.big = (t.big || 0) + 1; t.ac = {}; t.spotR = 0; t.fresh = false; refreshAll(G); G.ev.push({ e: 'merge', x: t.x, y: t.y, k: t.k, id: t.id, n: t.big, from: l.map(o => [o.x, o.y]) }); return true;
+}
+function matchList(G, t) { // the steps the others of this kind still need to be like this one: [unit, path, cost]
+  const out = []; for (const o of G.tw.filter(o => o !== t && o.k === t.k).sort((a, b) => b.up[0] + b.up[1] + b.up[2] - a.up[0] - a.up[1] - a.up[2] || a.n - b.n)) { const q = { ...o, up: [...o.up] }; for (const i of [0, 1, 2].sort((a, b) => t.up[b] - t.up[a] || a - b)) while (q.up[i] < t.up[i]) { const c = upCost(G, q, i); if (c == null) break; out.push([o, i, c]); q.up[i]++ } }
+  return out;
+}
+function match(G, t, max, force) { // buys as many of those steps as the tokens allow; gives back how many
+  let n = 0; const got = new Map; for (const [o, i, c] of matchList(G, t)) { if (n >= max || G.tokens < c && !force) break; G.tokens -= c; o.spent += c; o.up[i]++; n++; got.set(o, i) } if (!n) return 0;
+  refreshAll(G); for (const [o, i] of got) G.ev.push({ e: 'up', x: o.x, y: o.y, n: o.up[i], k: o.k, i, many: 1 }); return n;
+}
+/* ---------- lasting help in deep waves ---------- */
+const picked = G => Object.values(G.boons).reduce((a, b) => a + b, 0), boonsDue = G => !G.endless || G.x.vs ? 0 : Math.max(0, Math.floor((G.wave - (G.active ? 1 : 0) - 80) / 10) - picked(G));
+function boonList(G) { const r = seeded(picked(G) * 977 + G.mi * 31 + G.di * 7 + 3), l = Object.keys(BOONS), out = []; while (out.length < 3) out.push(...l.splice(r() * l.length | 0, 1)); return out }
+function boon(G, k) {
+  if (G.over || !boonsDue(G) || !boonList(G).includes(k)) return false; G.boons[k] = (G.boons[k] || 0) + 1; if (k === 'lamp' && G.mode !== 'one') { G.lives += 75; G.maxLives += 75 } if (k === 'purse') G.tokens += 40000; refreshAll(G); G.ev.push({ e: 'boon', k }); return true;
+}
+function learn(G, t, i, c) { // a hero's choice
+  if (!TOWERS[t.k].hero || t.lvl < PICK_AT[i] || t.pk && t.pk[i] != null) return false; t.pk = t.pk || []; t.pk[i] = c; refreshAll(G); G.ev.push({ e: 'level', x: t.x, y: t.y, n: t.lvl, k: t.k, pick: 1 }); return true;
+}
+const toLearn = t => TOWERS[t.k].hero ? PICK_AT.findIndex((l, i) => t.lvl >= l && (!t.pk || t.pk[i] == null)) : -1;
+function parcel(G, i) { // versus: beetles a friend paid for
+  const p = PACKS[i]; G.ev.push({ e: 'parcel', i }); if (G.active) post(G, p, .5); else G.mail.push(i); return true;
+}
+function post(G, p, at) { const [g] = readWave(`${p.k} ${p.n} ${p.gap} 0`); for (let i = 0; i < g.n; i++) G.queue.push({ t: G.t + at + i * g.gap, k: g.k, p: i % G.paths.length, sneak: g.sneak, darn: false }); G.queue.sort((a, b) => a.t - b.t) }
 function sell(G, t) { if (G.nosell && !(t.fresh && !G.active)) return false; G.tokens += refund(G, t); G.tw.splice(G.tw.indexOf(t), 1); refreshAll(G); G.ev.push({ e: 'sell', x: t.x, y: t.y }); return true }
 
 const canStart = G => !G.over && !G.active && !(G.wave === G.total && !G.endless);
@@ -108,13 +145,13 @@ function startWave(G) {
   G.wave++; G.active = true;
   let pay = 0; for (const t of G.tw) { t.fresh = false; if (t.s.pay) pay += t.s.pay } let rate = 0; for (const t of G.tw) rate = Math.max(rate, t.s.rate || 0); pay += Math.min(300, G.tokens * rate);
   G.drip = pay; G.dripT = pay ? 1 : 0;
-  G.bosses = 0;
+  G.bosses = 0; G.leak = {}; G.clinks = {}; G.low = false;
   for (const g of makeWave(G.wave, G.total, G.map.boss, G.plan)) { if (FOES[g.k].boss) G.bosses += g.n; const n = FOES[g.k].boss ? g.n : Math.round(g.n * (G.wave < 6 && !G.plan ? 1 : 1 + (G.diff.crowd - 1) * Math.min(1, (G.wave + G.wave0) / 20))), gap = g.gap * g.n / n; for (let i = 0; i < n; i++) G.queue.push({ t: G.t + g.at + i * gap, k: g.k, p: i % G.paths.length, sneak: g.sneak, darn: g.darn || G.moult }) }
-  G.queue.sort((a, b) => a.t - b.t); G.ev.push({ e: 'wave' }); if (G.train) Object.assign(G.train, { t: 9, run: 0 }); return true;
+  G.queue.sort((a, b) => a.t - b.t); G.mail.forEach((i, n) => post(G, PACKS[i], 2 + n * 2)); G.mail = []; G.ev.push({ e: 'wave' }); if (G.train) Object.assign(G.train, { t: 9, run: 0 }); return true;
 }
 function setKind(G, e, k) {
   const f = FOES[k]; e.k = k; e.f = f;
-  const w = G.wave + G.wave0; let hp = f.hp; if (f.boss) hp = f.boss * G.diff.boss * (G.wave > G.total ? 1.5 ** ((G.wave - G.total) / 10) : 1); if (f.big && !f.boss) hp *= 1 + Math.max(0, Math.min(w, 70) - 40) * .025; if (f.big && w > 80) hp *= 1.07 ** (Math.min(w, 110) - 80) * 1.03 ** Math.max(0, w - 110); if (f.boss) hp *= Math.min(1, 2 / (G.bosses || 1)); // deep waves: a full map cannot grow at 7% a wave for ever, and three bosses share the strength of two
+  const w = G.wave + G.wave0; let hp = f.hp; if (f.boss) hp = f.boss * G.diff.boss * (G.wave > G.total ? 1.5 ** ((G.wave - G.total) / 10) : 1); if (f.big && !f.boss) hp *= 1 + Math.max(0, Math.min(w, 70) - 40) * .025; if (f.big && w > 80) hp *= 1.07 ** (Math.min(w, 110) - 80) * 1.03 ** Math.max(0, w - 110); if (f.boss) hp *= Math.min(1, 2 / (G.bosses || 1)) * (G.plan && G.plan.rise || 1) ** (G.wave - 1); if (f.big && G.boons.acid) hp *= .88 ** G.boons.acid; // deep waves: a full map cannot grow at 7% a wave for ever, and three bosses share the strength of two
   e.hp = e.max = hp; e.tick = f.boss ? 5 : 1.5; e.under = 0;
 }
 function spawn(G, k, p, d = 0, sneak = false, darn = false) {
@@ -124,15 +161,16 @@ function spawn(G, k, p, d = 0, sneak = false, darn = false) {
 const immune = (e, s) => (e.f.metal && !s.metal) || (e.f.padded && s.blast && !s.soft) || (e.f.live && s.spark && !s.live);
 function hurt(G, e, dmg, src, s = {}, shot) { // returns true if it did anything
   if (e.dead) return false;
-  if (immune(e, s)) { G.ev.push({ e: 'clink', x: e.x, y: e.y }); return false }
+  if (immune(e, s)) { G.clinks[e.k] = (G.clinks[e.k] || 0) + 1; G.ev.push({ e: 'clink', x: e.x, y: e.y }); return false }
   if (dmg <= 0) return false;
   if (e.markT > 0) dmg += e.mark;
   if (!e.f.big && !e.f.ward) for (const w of G.wards) if (!w.dead && dist(w.x, w.y, e.x, e.y) < (w.f.big ? 1.9 : 1.2)) { dmg *= .5; e.kept = G.t; break }
   if (e.f.big && s.bigdmg) dmg *= 1 + s.bigdmg;
-  e.hurt = 0; e.hp -= dmg;
+  const tally = d => { const v = Math.min(d, Math.max(0, e.hp)), k = src ? src.k : '_'; if (src) src.did += v; G.did[k] = (G.did[k] || 0) + v };
+  e.hurt = 0; tally(dmg); e.hp -= dmg;
   while (e.hp <= 0 && !e.dead) {
     const over = -e.hp, f = e.f, pay = f.pay || 1, w = G.wave + G.wave0; G.pops++; if (src) src.pops++;
-    G.purse = (G.purse || 0) + pay * (w > 80 ? .04 : w > 60 ? .1 : w > 45 ? .22 : w > 30 ? .5 : w > 20 ? .75 : 1); const whole = Math.floor(G.purse); G.tokens += whole; G.purse -= whole;
+    G.purse = (G.purse || 0) + pay * (G.rich > 0 ? 3 : 1) * (w > 80 ? .04 : w > 60 ? .1 : w > 45 ? .22 : w > 30 ? .5 : w > 20 ? .75 : 1); const whole = Math.floor(G.purse); G.tokens += whole; G.purse -= whole;
     G.ev.push({ e: 'peel', x: e.x, y: e.y, k: e.k, fly: f.fly });
     if (f.gas) { let n = 0; for (const t of G.tw) if (n < 3 && !(t.tangle > 0) && dist(t.x, t.y, e.x, e.y) < 1.35) { t.tangle = 2.5; n++ } G.ev.push({ e: 'gas', x: e.x, y: e.y, n }) }
     if (!f.in) { e.dead = true; break }
@@ -144,7 +182,7 @@ function hurt(G, e, dmg, src, s = {}, shot) { // returns true if it did anything
     }
     if (e.top < 0) e.top = CHAIN.indexOf(e.k);
     if (f.big || immune(e, s)) break; // what is inside a vehicle gets a fresh start
-    e.hp -= over;
+    tally(over); e.hp -= over;
   }
   return true;
 }
@@ -168,7 +206,7 @@ function blast(G, x, y, r, s, src, shot) {
   let n = 0;
   for (const e of G.en.slice()) if (n < s.cap && !e.dead && (!(e.under > 0) || s.deep) && (!e.f.fly || s.air) && dist(e.x, e.y, x, y) <= r + e.f.size * .4) { n++; if (!immune(e, s)) status(G, e, s, src); if (s.dmg > 0) hurt(G, e, s.dmg, src, s) }
 }
-const speedNow = (G, e) => e.stun > 0 ? 0 : (e.dash > 0 ? 4 : e.under > 0 ? (e.f.boss ? 3.4 : 1.7) : 1) * e.f.sp * .92 * G.diff.speed * (1 - (e.slowT > 0 ? e.slow : 0));
+const speedNow = (G, e) => e.stun > 0 ? 0 : (e.dash > 0 ? 4 : e.under > 0 ? (e.f.boss ? 3.4 : 1.7) : 1) * e.f.sp * .92 * G.diff.speed * (G.boons.mud ? .94 ** G.boons.mud : 1) * (1 - (e.slowT > 0 ? e.slow : 0));
 
 function layMine(G, t, x, y, s = t.s) { G.mines.push({ x, y, s, src: t, left: s.charge, t: s.life, hit: new Set, id: G.id++, sx: t.x, sy: t.y, age: 0 }); if (G.mines.length > 160) G.mines.shift() }
 function fire(G, t) {
@@ -187,7 +225,7 @@ function fire(G, t) {
   if (act === 'flame') {
     const a = Math.atan2(e.y - Y, e.x - X); let n = 0;
     for (const q of targets(G, t, 999)) { let d = Math.abs(Math.atan2(q.y - Y, q.x - X) - a); if (d > Math.PI) d = 6.283 - d; if (d <= s.cone && n < s.cap) { n++; status(G, q, s, t); hurt(G, q, s.dmg, t, s) } }
-    G.ev.push({ e: 'flame', x: X, y: Y, a, r: s.r, cone: s.cone, hot: t.up[0] > 2, smoke: s.slow }); return true;
+    G.ev.push({ e: 'flame', x: X, y: Y, a, r: s.r, cone: s.cone, hot: t.up[0] > 2, smoke: s.slow && t.k === 'flame', big: t.k === 'ftank' }); if (s.scorch && !e.f.fly && (t.lay = (t.lay || 0) + 1) % 2) { G.puddles.push({ x: e.x, y: e.y, r: .85, t: 4, id: G.id++, hot: s.scorch, src: t, tk: .2 }); if (G.puddles.length > 60) G.puddles.shift() } return true;
   }
   if (act === 'sniper') {
     const got = [e]; let c = e; while (got.length <= s.bounce) { let b = null, bd = 2.4; for (const q of G.en) if (!q.dead && q.d > .3 && seen(q, s, G) && !got.includes(q)) { const d = dist(q.x, q.y, c.x, c.y); if (d < bd) { bd = d; b = q } } if (!b) break; got.push(b); c = b }
@@ -212,7 +250,7 @@ function fire(G, t) {
 function flyers(G, t, dt) { // planes circle, helicopters follow the front of the column
   const s = t.s;
   if (t.k === 'plane') { t.pa += s.spd * dt / 4.6; const ox = t.fx, oy = t.fy; t.fx = 6.5 + Math.cos(t.pa) * 5.4; t.fy = 4 + Math.sin(t.pa) * 2.7 + Math.sin(t.pa * 2) * .6; t.dir = Math.atan2(t.fy - oy, t.fx - ox) }
-  else { const e = G.active ? targets(G, t, 1, 6.5, 4, 99)[0] : null, gx = e ? e.x : t.x, gy = e ? e.y : t.y, d = dist(t.fx, t.fy, gx, gy), keep = e ? .9 : 0; t.busy = !!e || d > .1; if (d > keep) { const m = Math.min(d - keep, s.spd * dt); t.fx += (gx - t.fx) / d * m; t.fy += (gy - t.fy) / d * m } if (d > .1) t.dir = Math.atan2(gy - t.fy, gx - t.fx) }
+  else { const e = G.active ? (s.leash ? targets(G, t, 1, t.x, t.y, s.leash) : targets(G, t, 1, 6.5, 4, 99))[0] : null, gx = e ? e.x : t.x, gy = e ? e.y : t.y, d = dist(t.fx, t.fy, gx, gy), keep = e ? .9 : 0; t.busy = !!e || d > .1; if (d > keep) { const m = Math.min(d - keep, s.spd * dt); t.fx += (gx - t.fx) / d * m; t.fy += (gy - t.fy) / d * m } if (d > .1) t.dir = Math.atan2(gy - t.fy, gx - t.fx) }
   if (s.bomb && (t.bcd -= dt) <= 0) { const e = targets(G, t, 1, t.fx, t.fy, 1.5); if (e.length || targets(G, { ...t, s: { ...s, air: 0 } }, 1, t.fx, t.fy, 1.5).length) { t.bcd = .8; for (let i = 0; i < 1 + (s.bombs || 0); i++) G.shots.push({ kind: 'bomb', x: t.fx, y: t.fy, sx: t.fx, sy: t.fy, tx: t.fx + Math.cos(t.dir) * (.5 - i * .5), ty: t.fy + Math.sin(t.dir) * (.5 - i * .5), T: .55, t: 0, src: t, id: G.id++, s: { dmg: s.bomb + (s.plus || 0), splash: .95, cap: 30, metal: 1, soft: 1, blast: 1, live: 1 } }) } else t.bcd = .1 }
   if (s.rocket && (t.rcd -= dt) <= 0) { const es = targets(G, t, s.rocket, t.fx, t.fy, 3.5); if (es.length) { t.rcd = 1.3; for (let i = 0; i < s.rocket; i++) G.shots.push({ kind: 'rocket', x: t.fx, y: t.fy, sx: t.fx, sy: t.fy, e: es[i % es.length], v: 8, dx: Math.cos(t.dir + i - 1), dy: Math.sin(t.dir + i - 1), t: 0, wait: i * .05, src: t, id: G.id++, high: 1, s: { dmg: 12 + (s.rdmg || 0) + (s.plus || 0), splash: .7, cap: 14, metal: 1, soft: 1, blast: 1, live: 1, air: 1, burn: s.burn } }); G.ev.push({ e: 'launch', x: t.fx, y: t.fy }) } else t.rcd = .1 }
   if (s.gust && (t.gcd = (t.gcd || 0) - dt) <= 0) { const es = targets(G, t, 14, t.fx, t.fy, 1.3); if (es.length) { t.gcd = 2.6; for (const e of es) pullBack(e, s.gust, s.big); G.ev.push({ e: 'gust', x: t.fx, y: t.fy }) } else t.gcd = .2 }
@@ -244,12 +282,12 @@ function surprises(G, dt) {
 }
 function step(G, dt) {
   if (G.over) return;
-  G.t += dt; if (G.stim > 0) G.stim -= dt;
+  G.t += dt; if (G.stim > 0) G.stim -= dt; if (G.guard > 0) G.guard -= dt; if (G.rich > 0) G.rich -= dt;
   while (G.queue.length && G.queue[0].t <= G.t) { const q = G.queue.shift(); spawn(G, q.k, q.p, 0, q.sneak, q.darn) }
   if (G.tricks.length || G.train) surprises(G, dt); if (G.wards.length || G.en.some(e => e.f.ward)) G.wards = G.en.filter(e => e.f.ward && !(e.under > 0));
   for (const l of G.later) if (l.t <= G.t) { l.f(); l.done = true } if (G.later.length) G.later = G.later.filter(l => !l.done);
   if (G.active) { for (const k in G.cool) G.cool[k] = Math.max(0, G.cool[k] - dt); if (G.dripT > 0 && (G.dripT -= dt) <= 0) { G.tokens += Math.round(G.drip); for (const t of G.tw) if (t.s.pay) G.ev.push({ e: 'pay', x: t.x, y: t.y, n: t.s.pay }) } }
-  for (const p of G.puddles) { p.t -= dt; for (const e of G.en) if (!e.f.fly && dist(e.x, e.y, p.x, p.y) < p.r) slowBy(e, .5, .3) } G.puddles = G.puddles.filter(p => p.t > 0);
+  for (const p of G.puddles) { p.t -= dt; if (p.hot) { if ((p.tk -= dt) <= 0) { p.tk = .5; for (const e of G.en.slice()) if (!e.dead && !e.f.fly && !(e.under > 0) && dist(e.x, e.y, p.x, p.y) < p.r + e.f.size * .4) hurt(G, e, p.hot / 2, p.src, { metal: 1, soft: 1, live: 1 }) } continue } for (const e of G.en) if (!e.f.fly && dist(e.x, e.y, p.x, p.y) < p.r) slowBy(e, .5, .3) } G.puddles = G.puddles.filter(p => p.t > 0);
   for (const e of G.en.slice()) {
     if (e.dead) continue;
     e.hurt += dt; e.slowT -= dt; e.stun -= dt; e.markT -= dt;
@@ -260,8 +298,9 @@ function step(G, dt) {
     if (e.f.boss) bossTurn(G, e, dt);
     if (e.pull > 0) { const m = Math.min(e.pull, 7 * dt); e.pull -= m; e.d = Math.max(.35, e.d - m) } else { const was = e.d; e.d += speedNow(G, e) * dt; if (G.map.cut && !e.f.fly && !(e.under > 0)) for (const q of G.tricks) if (q.open > 0) for (const [p, d] of q.at) { const stop = d - G.map.cut.w / 2 - .12 - e.f.size * .5; if (e.path === p && was <= stop + .15 && e.d > stop) e.d = was } }
     const ox = e.x, oy = e.y; [e.x, e.y] = onPath(e.path, e.d); if (e.pull <= 0 && (e.x !== ox || e.y !== oy)) e.a = Math.atan2(e.y - oy, e.x - ox);
+    if (e.d >= e.path.len && G.guard > 0 && !e.f.boss) { e.d = Math.max(.35, e.path.len - 3); e.stun = .4; G.ev.push({ e: 'clink', x: e.x, y: e.y }); continue }
     if (e.d >= e.path.len) {
-      e.dead = true; const n = Math.min(G.lives, Math.ceil(LAYERS[e.k] - e.f.hp + Math.min(e.f.hp, e.hp))); G.lives -= n; G.ev.push({ e: 'steal', x: e.x, y: e.y, n });
+      e.dead = true; const n = Math.min(G.lives, Math.ceil(LAYERS[e.k] - e.f.hp + Math.min(e.f.hp, e.hp))); G.lives -= n; { const q = G.leak[e.top >= 0 && !e.f.big ? CHAIN[e.top] : e.k] ||= { n: 0, lost: 0, sneak: 0, left: 0 }; q.n++; q.lost += n; if (e.sneak) q.sneak++; q.left = Math.max(q.left, e.hp / e.max) } G.ev.push({ e: 'steal', x: e.x, y: e.y, n });
       if (G.lives <= 0) { G.over = 'lose'; G.ev.push({ e: 'lose' }); break }
     }
   }
@@ -299,7 +338,7 @@ function step(G, dt) {
   }
   G.shots = G.shots.filter(b => !b.done); G.en = G.en.filter(e => !e.dead);
   if (G.active && !G.over && !G.queue.length && !G.en.length) {
-    G.active = false; G.mines = G.mines.filter(m => m.s.life > 100); const pay = 85 + (G.wave + G.wave0) * 2; G.tokens += pay; G.ev.push({ e: 'clear', pay }); let heal = 0, over = 0;
+    G.active = false; G.mines = G.mines.filter(m => m.s.life > 100); const pay = 85 + (G.wave + G.wave0) * 2 + (G.plan && G.plan.pay || 0) + G.eco + 4000 * (G.boons.purse || 0); G.tokens += pay; G.ev.push({ e: 'clear', pay }); let heal = 0, over = 0;
     for (const t of G.tw) { heal += t.s.heal || 0; over = over || t.s.over; if (TOWERS[t.k].hero && t.lvl < 20 && (G.quick || G.wave % 2 === 0)) { t.lvl++; G.ev.push({ e: 'level', x: t.x, y: t.y, n: t.lvl, k: t.k }) } }
     if (heal && G.mode !== 'one') G.lives = Math.max(G.lives, Math.min(over ? 9999 : G.maxLives, G.lives + heal));
     refreshAll(G); if (G.wave === G.total && !G.endless) { G.over = 'win'; G.ev.push({ e: 'win' }) }
@@ -311,13 +350,14 @@ function power(G, k, x, y) {
   if (G.cool[k] > 0 || !G.active || G.over) return false;
   if (k === 'wash') { const W = G.wave + G.wave0, s = { dmg: 3 + W * .5 + (W > 40 ? (W - 40) ** 1.6 : 0), cap: 200, air: 1, metal: 1, soft: 1, live: 1, slow: .4, slowT: 2, bigdmg: 3, deep: 1 }; for (let i = 0; i < 6; i++) { const a = i * 1.26, r = i ? .75 : 0; G.later.push({ t: G.t + .5 + i * .09, f: () => { const u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; blast(G, u, v, 1, { ...s, dmg: s.dmg / 2 }, null); G.ev.push({ e: 'boom', x: u, y: v, r: 1.1, fall: 1 }) } }) } G.ev.push({ e: 'wash', x, y, r: 1.6 }) }
   if (k === 'spin') { for (const e of G.en) { pullBack(e, 4, true); if (!e.f.big) e.stun = 1.2 } G.ev.push({ e: 'spin' }) }
-  G.cool[k] = POWERS[k].cool * (1 - .15 * (G.perks[k] || 0)); return true;
+  G.cool[k] = POWERS[k].cool * (G.coolK || 1) * (1 - .15 * (G.perks[k] || 0)); return true;
 }
-function abilities(G) { const m = new Map; for (const t of G.tw) for (const a of [t.s.abil, t.s.abil2]) if (a) { if (!m.has(a)) m.set(a, []); m.get(a).push(t) } return m }
+function abilities(G) { const m = new Map; for (const t of G.tw) for (const a of [t.s.abil, t.s.abil2, t.s.abil3]) if (a) { if (!m.has(a)) m.set(a, []); m.get(a).push(t) } return m }
 const waitOf = (t, k) => t.ac[k] || 0;
 function useAbility(G, k) { // the readiest unit that has it uses it
   const t = (abilities(G).get(k) || []).sort((a, b) => waitOf(a, k) - waitOf(b, k))[0]; if (!t || waitOf(t, k) > 0 || !G.active || G.over) return false;
-  const s = t.s, all = { metal: 1, soft: 1, live: 1, air: 1 }, pow = s.pow || 0, lead = () => G.en.slice().sort(SORT.first); t.ac[k] = ABILS[k].cool; G.ev.push({ e: 'abil', k, x: t.x, y: t.y });
+  const s = t.s, all = { metal: 1, soft: 1, live: 1, air: 1 }, pow = s.pow || 0, lead = () => G.en.slice().sort(SORT.first); t.ac[k] = ABILS[k].cool * (G.coolK || 1); G.ev.push({ e: 'abil', k, x: t.x, y: t.y });
+  if (k === 'shield') G.guard = 6; if (k === 'rich') G.rich = 12; if (k === 'paint') { const m = 2 + t.lvl / 2 + (G.wave + G.wave0 > 40 ? (G.wave + G.wave0 - 40) * .5 : 0); for (const e of G.en) { e.mark = Math.max(e.markT > 0 ? e.mark : 0, m); e.markT = 8 } }
   if (k === 'rage') t.rage = 8; if (k === 'stim') G.stim = 10; if (k === 'drop') { G.later.push({ t: G.t + 1.2, f: () => { G.tokens += pow; G.ev.push({ e: 'pay', x: t.x, y: t.y, n: pow }) } }) }
   if (k === 'cure') { const m = G.mode === 'one' ? 0 : pow; G.lives = Math.max(G.lives, Math.min(G.maxLives, G.lives + m)); G.ev.push({ e: 'heal', x: t.x, y: t.y }) }
   if (k === 'over') for (const u of G.tw) for (const a in u.ac) if (a !== 'over') u.ac[a] = 0;
@@ -333,10 +373,10 @@ function useAbility(G, k) { // the readiest unit that has it uses it
 }
 // The next cat: the first one that is not on the field yet, or the next in turn once they all are.
 function nextCat(G) { const i = CATS.slice(0, FREECATS).findIndex((_, i) => !G.tw.some(t => t.cat && t.cat[0] === i)); return i < 0 ? (G.cats || 0) % FREECATS : i }
-const saveRun = G => ({ v: 3, x: G.x, mi: G.mi, di: G.di, mode: G.mode, tokens: Math.floor(G.tokens), lives: G.lives, wave: G.wave, endless: G.endless, pops: G.pops, cool: G.cool, tw: G.tw.map(t => [t.k, +t.x.toFixed(3), +t.y.toFixed(3), t.up, t.lvl, t.spent, t.aim, t.pops, t.ac, t.own || 0, t.cat]), tr: G.tricks.map(q => q.back || 0) });
+const saveRun = G => ({ v: 3, x: G.x, mi: G.mi, di: G.di, mode: G.mode, tokens: Math.floor(G.tokens), lives: G.lives, wave: G.wave, endless: G.endless, pops: G.pops, cool: G.cool, tw: G.tw.map(t => [t.k, +t.x.toFixed(3), +t.y.toFixed(3), t.up, t.lvl, t.spent, t.aim, t.pops, t.ac, t.own || 0, t.cat, t.big || 0, Math.round(t.did), t.pk || 0]), boons: G.boons, did: Object.fromEntries(Object.entries(G.did).map(([k, v]) => [k, Math.round(v)])), max: G.maxLives, tr: G.tricks.map(q => q.back || 0) });
 function loadRun(s, perks, rnd = Math.random) {
-  const G = newGame(s.mi, s.di, s.mode, perks, rnd, s.x || {}); (s.tr || []).forEach((b, i) => { if (G.tricks[i]) G.tricks[i].back = b }); Object.assign(G, { tokens: s.tokens, lives: s.lives, wave: s.wave, endless: s.endless, pops: s.pops, cool: { ...s.cool } });
-  for (const [k, x, y, up, lvl, spent, aim, pops, ac, own, cat] of s.tw) G.tw.push({ cat: k === 'sniper' ? Array.isArray(cat) ? cat : [cat ?? nextCat(G), 0, 0] : undefined, id: G.id++, n: G.tn = (G.tn || 0) + 1, k, x, y, up: [...up], lvl, spent, aim, pops, ac: { ...ac }, own, cd: .2, fresh: false, fire: 9, tangle: 0, born: -9, rage: 0, fx: x, fy: y, pa: G.id * 1.7, bcd: 1, rcd: 1 });
+  const G = newGame(s.mi, s.di, s.mode, perks, rnd, s.x || {}); (s.tr || []).forEach((b, i) => { if (G.tricks[i]) G.tricks[i].back = b }); Object.assign(G, { tokens: s.tokens, lives: s.lives, wave: s.wave, endless: s.endless, pops: s.pops, cool: { ...s.cool }, boons: { ...s.boons }, did: { ...s.did } }); if (s.max) G.maxLives = s.max;
+  for (const [k, x, y, up, lvl, spent, aim, pops, ac, own, cat, big, did, pk] of s.tw) G.tw.push({ cat: k === 'sniper' ? Array.isArray(cat) ? cat : [cat ?? nextCat(G), 0, 0] : undefined, id: G.id++, n: G.tn = (G.tn || 0) + 1, k, x, y, up: [...up], lvl, spent, aim, pops, big: big || 0, did: did || 0, pk: pk ? [...pk] : null, ac: { ...ac }, own, cd: .2, fresh: false, fire: 9, tangle: 0, born: -9, rage: 0, fx: x, fy: y, pa: G.id * 1.7, bcd: 1, rcd: 1 });
   refreshAll(G); return G;
 }
 const starsFor = (G) => G.lives >= G.maxLives ? 3 : G.lives >= G.maxLives / 2 ? 2 : 1;

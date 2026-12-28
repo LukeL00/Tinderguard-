@@ -13,10 +13,11 @@ export function extras(h) { // h: what game.js lends us
 
   /* ---------- cats ---------- */
   const C = save.cats, hasCat = i => i < FREECATS || C.own['c' + i], look = i => [i, ...(C.wear[i] || [0, 0])], left = () => PRIZES.filter(p => !C.own[p]);
-  X.collected = () => Object.keys(C.own).length;
+  X.collected = () => PRIZES.filter(p => C.own[p]).length;
   X.nextLook = (G, own) => { const all = CATS.map((_, i) => i).filter(hasCat), team = all.filter(i => !C.out[i]), use = team.length ? team : all, on = new Set(G.tw.filter(t => t.cat && (own == null || t.own == null || t.own === own)).map(t => t.cat[0])), i = use.find(i => !on.has(i)); return look(i ?? use[G.tw.length % use.length]) };
   const prizeName = p => p[0] === 'c' ? CATS[+p.slice(1)] : p[0] === 'h' ? HATS[+p.slice(1)] : FITS[+p.slice(1)], prizeLook = p => { const n = +p.slice(1); return p[0] === 'c' ? [n, 0, 0] : p[0] === 'h' ? [4, n, 0] : [2, 0, n] };
   // three presents to choose from; then carries on with next()
+  X.picOf = i => catPic([i, 0, 0]);
   X.present = (next) => {
     const l = shuffle(left()).slice(0, 3); if (!l.length || C.gifts < 1) { C.gifts = 0; store(); return next() } const c = el('div', 'card'), row = el('div', 'gifts'); c.append(el('h2', '', 'A present for the cats'), el('p', '', C.gifts > 1 ? `Pick one. You have ${C.gifts} to open.` : 'Pick one. Win another battle for the next.'), row);
     for (const p of l) { const b = el('button'); b.append(catPic(prizeLook(p)), el('b', '', prizeName(p)), el('small', '', { c: 'New cat', h: 'Hat', f: 'Outfit' }[p[0]])); b.onclick = () => { C.own[p] = 1; C.gifts--; if (p[0] === 'c') delete C.out[+p.slice(1)]; store(); h.medals(); Sound.start(); Sound.play('gift'); if (p[0] === 'c') Sound.meow(+p.slice(1), 1); C.gifts > 0 && left().length ? X.present(next) : next(p) }; row.append(b) }
@@ -24,7 +25,7 @@ export function extras(h) { // h: what game.js lends us
   };
   X.cats = () => {
     const p = el('div', 'pan'), g = el('div', 'cats'), n = X.collected(); p.append(head('The cats', h.home, `${n} of ${PRIZES.length} found`), el('p', '', 'These are your snipers. Win a battle to choose a present: a new cat, a hat or an outfit. Tap a cat to dress it, or to leave it at home.')); if (C.gifts > 0 && left().length) p.append(btn(C.gifts > 1 ? `Open ${C.gifts} presents` : 'Open your present', () => X.present(X.cats), 'main wide'));
-    CATS.forEach((name, i) => { const ok = hasCat(i), b = el('button', ok ? C.out[i] ? 'out' : '' : 'lock'); b.append(catPic(look(i)), el('b', '', ok ? name : 'Not found yet'), el('small', '', ok ? C.out[i] ? 'Stays home' : 'Comes along' : 'Win battles')); b.onclick = () => { Sound.start(); if (!ok) { Sound.play('no'); return } Sound.meow(i); X.cat(i) }; g.append(b) }); p.append(g); screen(p);
+    CATS.forEach((name, i) => { const ok = hasCat(i), b = el('button', ok ? C.out[i] ? 'out' : '' : 'lock'); b.append(catPic(look(i)), el('b', '', ok ? name : 'Not found yet'), el('small', '', ok ? C.out[i] ? 'Stays home' : 'Comes along' : i >= DEEPCATS ? `Endless wave ${DEEP.find(d => d[1] === 'c' + i)[0]}` : 'Win battles')); b.onclick = () => { Sound.start(); if (!ok) { Sound.play('no'); return } Sound.meow(i); X.cat(i) }; g.append(b) }); p.append(g); screen(p);
   };
   X.cat = i => {
     const c = el('div', 'card'), w = C.wear[i] = C.wear[i] || [0, 0], big = el('div', 'bigcat'); const show = () => big.replaceChildren(catPic(look(i))); c.append(el('h2', '', CATS[i]), big);
@@ -94,7 +95,7 @@ export function extras(h) { // h: what game.js lends us
 
   /* ---------- moving to another phone ---------- */
   const b64 = u => { let s = ''; for (const b of u) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }, un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), squash = async (u, S) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new S('deflate-raw'))).arrayBuffer()), sum = s => { let a = 7; for (const c of s) a = (a * 31 + c.charCodeAt(0)) % 46655; return a.toString(36).padStart(3, '0') };
-  const PARTS = ['xp', 'stars', 'medals', 'perks', 'best', 'camp', 'daily', 'n', 'got', 'name', 'seen3', 'met4', 'cats', 'maps', 'school', 'run'];
+  const PARTS = ['xp', 'stars', 'medals', 'perks', 'best', 'camp', 'daily', 'n', 'got', 'name', 'seen3', 'met4', 'cats', 'maps', 'school', 'run', 'week', 'rush', 'pals', 'deep'];
   X.pack = async () => { const o = {}; for (const k of PARTS) if (save[k] != null) o[k] = save[k]; const u = new TextEncoder().encode(JSON.stringify(o)); let s; try { s = 'z' + b64(await squash(u, CompressionStream)) } catch (e) { s = 'p' + b64(u) } return 'TG-' + s + sum(s) };
   // Only plain numbers, short words and known names are let in.
   const clean = (v, d = 0) => typeof v === 'number' ? Number.isFinite(v) ? v : 0 : typeof v === 'boolean' ? v : typeof v === 'string' ? v.slice(0, 120) : v && typeof v === 'object' && d < 7 ? Array.isArray(v) ? v.slice(0, 200).map(x => clean(x, d + 1)) : Object.fromEntries(Object.entries(v).filter(([k]) => /^[\w-]{1,24}$/.test(k) && k !== '__proto__').slice(0, 300).map(([k, x]) => [k, clean(x, d + 1)])) : null;
@@ -102,5 +103,5 @@ export function extras(h) { // h: what game.js lends us
   X.backup = back => {
     const c = el('div', 'card'), a = el('textarea', 'codebox'); a.rows = 3; a.id = 'b-in'; a.placeholder = 'Paste a code here'; const err = el('p', 'small'); c.append(el('h2', '', 'Move your progress'), el('p', '', 'A code holds your rank, stars, cats, maps and saved battle. Copy it here, then paste it into the game on the other phone, or between the app and the claude.ai page.'), btn('Get my code', async () => X.copyCard('Your progress code', 'Keep it somewhere safe. It is a copy, so it does not change when you play on.', await X.pack(), () => X.backup(back)), 'main'), a, btn('Use this code', async () => { const o = await X.unpack(a.value); if (!o) { err.textContent = 'That is not a whole code. Copy all of it, from TG to the last letter.'; Sound.play('no'); return } const st = Object.values(o.camp || {}).reduce((x, y) => x + y, 0) + Object.values(o.stars || {}).reduce((x, y) => x + y, 0); h.ask('Use this progress?', `It has ${num(o.xp)} experience and ${st} stars from battles. You have ${num(save.xp)} experience now, and that will be replaced.`, 'Replace mine', () => { h.adopt(o); toast('Welcome back'); h.home() }, () => X.backup(back)) }), err, btn('Go back', back)); screen(c, true);
   };
-  X.deep = deep; return X;
+  X.deep = deep; X.codec = { b64, un64, sum }; return X;
 }

@@ -1,6 +1,6 @@
 # Tinderguard
 
-A 3D tower defence game that runs in the browser and installs like an app. Tin soldiers guard the last Lamp against the Rust, an army of metal-eating beetles. It has a campaign of 21 missions, 17 battlefields and endless random ones, a map maker, cats to collect, a new battle every day, and battles with a friend.
+A 3D tower defence game that runs in the browser and installs like an app. Tin soldiers guard the last Lamp against the Rust, an army of metal-eating beetles. It has a campaign of 21 missions, 18 battlefields and endless random ones, a map maker, cats to collect, boss rush and weekly challenges, a new battle every day, and battles with or against a friend.
 
 ## Put it online
 
