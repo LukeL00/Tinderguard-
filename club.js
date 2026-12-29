@@ -52,7 +52,7 @@ export function club(h) { // h: what game.js lends us
     const l = DEEP.filter(([w, k]) => (save.n.deep || 0) >= w && !save.deep[k]); if (!l.length) return; for (const [, k] of l) { save.deep[k] = 1; if (k[0] === 'c') { save.cats.own[k] = 1; delete save.cats.out[+k.slice(1)] } } store(); Sound.play('gift');
     toast(`New from the deep: ${l.map(([, k]) => k[0] === 'c' ? `${CATS[+k.slice(1)]} the cat` : `${PAINTS[+k.slice(1)].name.toLowerCase()} paint`).join(', ')}. See Records`);
   };
-  let open = null; X.boonOpen = () => open && open.isConnected;
+  let open = null; X.boonOpen = () => open && open.isConnected && !open.closest('.mx-page');
   X.boon = () => {
     const G = h.G(); if (!G || !boonsDue(G)) { open = null; return } const c = open = el('div', 'card'), n = boonsDue(G); c.append(el('h2', '', `Wave ${Math.floor((G.wave - 80) / 10 - n + 1) * 10 + 80} held`), el('p', '', `Pick a boost. It lasts for the rest of this battle.${n > 1 ? ` You have ${n} to pick.` : ''}`));
     for (const k of boonList(G)) { const b = el('button', 'md boon'), d = el('div'), have = G.boons[k] || 0; d.append(el('b', '', BOONS[k].name + (have ? ` (have ${have})` : '')), BOONS[k].does); b.append(d); b.onclick = () => { Sound.start(); if (!h.act(['o', k])) { Sound.play('no'); return } if (h.duo()) { screen(null); setTimeout(() => boonsDue(G) && h.G() === G && !G.active && X.boon(), 900) } }; c.append(b) } screen(c, true);
